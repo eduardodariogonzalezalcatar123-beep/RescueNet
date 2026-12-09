@@ -1,0 +1,35 @@
+# ── Configuración local de Claude Code ──
+.claude/
+CLAUDE.md
+
+# ── Secretos y entorno ──
+.env
+.env.*
+!.env.example
+
+# ── Node / TypeScript (backend, smart-tv) ──
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# ── Android / Gradle (mobile, smartwatch, app de TV) ──
+.gradle/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# ── IDE y sistema ──
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

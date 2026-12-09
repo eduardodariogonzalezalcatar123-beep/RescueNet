@@ -1,0 +1,1323 @@
+openapi: 3.1.0
+info:
+  title: RescueNet API
+  version: 1.0.0-draft
+  summary: Contrato REST de RescueNet (simulación académica de coordinación de protección civil).
+  description: |
+    Contrato de la Fase 1 (E6). Explicación, permisos y convenciones en `docs/06-api-rest.md`.
+
+    - Todas las rutas cuelgan de `/api/v1`.
+    - JSON en camelCase; fechas ISO 8601 en UTC; identificadores UUID.
+    - Errores en formato Problem Details (RFC 9457), `application/problem+json`.
+    - **Simulación:** ningún endpoint contacta servicios de emergencia reales.
+servers:
+  - url: http://{host}:3000/api/v1
+    variables:
+      host:
+        default: localhost
+        description: IP del servidor en la red local (ADR-011)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: system
+  - name: auth
+  - name: pairing
+  - name: catalogs
+  - name: snapshots
+  - name: incidents
+  - name: dispatch
+  - name: brigadists
+  - name: me
+  - name: support
+  - name: reference
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      summary: Estado del servidor (prueba de red y Docker)
+      security: []
+      responses:
+        "200":
+          description: Servidor operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, serverTime]
+                properties:
+                  status: { type: string, const: ok }
+                  serverTime: { $ref: "#/components/schemas/Timestamp" }
+
+  # ───────────────────────── auth ─────────────────────────
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Inicio de sesión del administrador (CU-01)
+      description: Solo para rol ADMIN desde el smartphone. Brigadistas y TV usan emparejamiento.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 32 }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "200":
+          description: Sesión creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionGrant" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoca la sesión actual
+      responses:
+        "204": { description: Sesión revocada (también si ya lo estaba) }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /me:
+    get:
+      tags: [me]
+      summary: Identidad de la sesión actual
+      responses:
+        "200":
+          description: Sesión actual
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Principal" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ───────────────────────── pairing ─────────────────────────
+  /pairing:
+    post:
+      tags: [pairing]
+      summary: El reloj o la TV inicia un emparejamiento (ADR-004)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [deviceType]
+              properties:
+                deviceType: { type: string, enum: [WATCH, TV] }
+      responses:
+        "201":
+          description: Código generado. `pollSecret` solo se entrega aquí.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pairingId, code, pollSecret, expiresAt]
+                properties:
+                  pairingId: { $ref: "#/components/schemas/Uuid" }
+                  code: { type: string, pattern: "^[0-9]{6}$", examples: ["482913"] }
+                  pollSecret: { type: string, minLength: 32 }
+                  expiresAt: { $ref: "#/components/schemas/Timestamp" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /pairing/{pairingId}/claim:
+    post:
+      tags: [pairing]
+      summary: El dispositivo consulta si ya fue aprobado y recoge su token
+      description: |
+        El dispositivo lo llama cada ~3 s. Con `APPROVED` el servidor crea la sesión,
+        devuelve el token **una sola vez** y marca el emparejamiento como `CONSUMED`.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/PairingId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pollSecret]
+              properties:
+                pollSecret: { type: string }
+      responses:
+        "200":
+          description: Aprobado; sesión entregada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionGrant" }
+        "202":
+          description: Aún pendiente de aprobación
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, expiresAt]
+                properties:
+                  status: { type: string, const: PENDING }
+                  expiresAt: { $ref: "#/components/schemas/Timestamp" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410": { $ref: "#/components/responses/Gone" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /pairing/approve:
+    post:
+      tags: [pairing]
+      summary: El administrador aprueba un código (ADR-004)
+      description: Para `WATCH` es obligatorio `brigadistId`; para `TV` debe omitirse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+                brigadistId: { $ref: "#/components/schemas/Uuid" }
+      responses:
+        "200":
+          description: Aprobado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pairingId, deviceType]
+                properties:
+                  pairingId: { $ref: "#/components/schemas/Uuid" }
+                  deviceType: { type: string, enum: [WATCH, TV] }
+                  brigadist: { $ref: "#/components/schemas/BrigadistRef" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ───────────────────────── catalogs ─────────────────────────
+  /catalogs:
+    get:
+      tags: [catalogs]
+      summary: Catálogos con etiquetas en español
+      description: Tipos, prioridades, etapas, motivos de rechazo y tipos de apoyo. Todos los roles.
+      responses:
+        "200":
+          description: Catálogos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Catalogs" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ───────────────────────── snapshots ─────────────────────────
+  /snapshot/operations:
+    get:
+      tags: [snapshots]
+      summary: Foto inicial de la operación (TV y smartphone, ADR-002)
+      description: Roles ADMIN y DISPLAY. Para DISPLAY los brigadistas no incluyen `displayName`.
+      responses:
+        "200":
+          description: Estado actual completo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationsSnapshot" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/mission:
+    get:
+      tags: [snapshots, me]
+      summary: Foto inicial del reloj (ADR-002)
+      description: Solo BRIGADIST. Disponibilidad propia, misión activa (si hay) y sus solicitudes de apoyo.
+      responses:
+        "200":
+          description: Estado del brigadista
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSnapshot" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ───────────────────────── incidents ─────────────────────────
+  /incidents:
+    get:
+      tags: [incidents]
+      summary: Lista de incidentes (CU-03)
+      description: Roles ADMIN y DISPLAY. Orden por prioridad (desc) y antigüedad (asc).
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [active, closed, cancelled, all], default: active }
+        - name: stage
+          in: query
+          schema: { $ref: "#/components/schemas/Stage" }
+        - name: priority
+          in: query
+          schema: { $ref: "#/components/schemas/PriorityCode" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Página de incidentes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, serverTime]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/IncidentSummary" }
+                  nextCursor: { type: [string, "null"] }
+                  serverTime: { $ref: "#/components/schemas/Timestamp" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [incidents]
+      summary: Registrar incidente (CU-02)
+      description: |
+        Solo ADMIN. El cliente genera `id` (D-01). Reenviar el mismo `id` con el mismo
+        contenido devuelve 200 con el incidente existente; con contenido distinto, 409
+        `IDEMPOTENCY_MISMATCH`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IncidentCreate" }
+      responses:
+        "201":
+          description: Incidente registrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentDetail" }
+        "200":
+          description: Reintento idéntico; se devuelve el existente sin cambios
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentDetail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /incidents/{incidentId}:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    get:
+      tags: [incidents]
+      summary: Detalle de incidente con tiempos (CU-04)
+      description: ADMIN y DISPLAY; BRIGADIST solo si tiene o tuvo la asignación activa.
+      responses:
+        "200":
+          description: Detalle
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentDetail" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [incidents]
+      summary: Editar descripción o prioridad (CU-06)
+      description: |
+        Solo ADMIN y solo en etapas activas. Si se envía `expectedVersion` y no coincide,
+        409 `VERSION_MISMATCH`. Enviar los mismos valores actuales no genera cambios ni bitácora.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                description: { type: string, minLength: 1, maxLength: 500 }
+                priorityCode: { $ref: "#/components/schemas/PriorityCode" }
+                expectedVersion: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Incidente actualizado (o sin cambios)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentDetail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /incidents/{incidentId}/events:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    get:
+      tags: [incidents]
+      summary: Bitácora del incidente en orden cronológico (CU-04, RF-63)
+      description: Solo ADMIN.
+      responses:
+        "200":
+          description: Entradas de bitácora
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/IncidentEvent" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /incidents/{incidentId}/notes:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    post:
+      tags: [incidents]
+      summary: Agregar nota a la bitácora (P-02)
+      description: Solo ADMIN. `id` lo genera el cliente; reenviarlo no duplica la nota.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, text]
+              properties:
+                id: { $ref: "#/components/schemas/Uuid" }
+                text: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "201":
+          description: Nota registrada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentEvent" }
+        "200":
+          description: Reintento; nota ya existente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncidentEvent" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /incidents/{incidentId}/track:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    get:
+      tags: [incidents]
+      summary: Recorrido del brigadista durante la misión (RF-33, prioridad C)
+      description: Solo ADMIN.
+      responses:
+        "200":
+          description: Puntos ordenados por recepción
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/TrackPoint" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────── dispatch ─────────────────────────
+  /incidents/{incidentId}/assignment:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    post:
+      tags: [dispatch]
+      summary: Asignar brigadista (CU-05)
+      description: |
+        Solo ADMIN. Requiere incidente en `REGISTERED` o `REJECTED` y brigadista `AVAILABLE`.
+        Si el incidente ya está `ASSIGNED` al **mismo** brigadista, responde 200 sin cambios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [brigadistId]
+              properties:
+                brigadistId: { $ref: "#/components/schemas/Uuid" }
+      responses:
+        "200":
+          description: Asignado (o ya lo estaba)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandResult" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /incidents/{incidentId}/stage:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    post:
+      tags: [dispatch]
+      summary: Llevar el incidente a una etapa destino (CU-07, 08, 11, 12, 13; ADR-010)
+      description: |
+        Comando con **destino explícito**. Permisos por destino:
+
+        | target | Rol | Desde |
+        |---|---|---|
+        | ACCEPTED | BRIGADIST asignado | ASSIGNED |
+        | REJECTED | BRIGADIST asignado | ASSIGNED |
+        | EN_ROUTE | BRIGADIST asignado | ACCEPTED |
+        | ON_SITE | BRIGADIST asignado | EN_ROUTE |
+        | CONTROLLED | BRIGADIST asignado | ON_SITE |
+        | CLOSED | ADMIN | CONTROLLED |
+        | CANCELLED | ADMIN | cualquier etapa activa |
+
+        Si el incidente ya está en `target` como resultado de la misma asignación,
+        responde 200 con `changed: false` (reintento seguro).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StageCommand" }
+      responses:
+        "200":
+          description: Transición aplicada (o ya aplicada)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandResult" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ───────────────────────── brigadists ─────────────────────────
+  /brigadists:
+    get:
+      tags: [brigadists]
+      summary: Brigadistas (unidades) con disponibilidad y última ubicación (CU-05, CU-18)
+      description: |
+        ADMIN y DISPLAY. Con `nearLat`/`nearLon` se incluye `distanceMeters` (RF-14, solo informativo)
+        y el orden pasa a ser por distancia. Para DISPLAY no se incluye `displayName`.
+      parameters:
+        - name: availability
+          in: query
+          schema: { $ref: "#/components/schemas/Availability" }
+        - name: nearLat
+          in: query
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: nearLon
+          in: query
+          schema: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, serverTime]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Brigadist" }
+                  serverTime: { $ref: "#/components/schemas/Timestamp" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/availability:
+    put:
+      tags: [me]
+      summary: El brigadista cambia su disponibilidad (CU-16)
+      description: |
+        Solo BRIGADIST. Destino explícito: repetirlo es inofensivo.
+        409 `ON_MISSION` si tiene misión activa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [availability]
+              properties:
+                availability: { type: string, enum: [AVAILABLE, OFF_DUTY] }
+      responses:
+        "200":
+          description: Disponibilidad actual
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Brigadist" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/location:
+    post:
+      tags: [me]
+      summary: Reportar ubicación (CU-14, ADR-002)
+      description: |
+        Solo BRIGADIST en servicio (`AVAILABLE` u `ON_MISSION`); si está `OFF_DUTY`, 409 `NOT_IN_SERVICE` (P-06).
+        Un punto con `recordedAt` anterior al último aceptado se ignora (204 igualmente).
+        El recorrido solo se guarda con misión activa (D-06).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LocationReport" }
+      responses:
+        "204": { description: Recibido }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ───────────────────────── support ─────────────────────────
+  /incidents/{incidentId}/support-requests:
+    parameters:
+      - { $ref: "#/components/parameters/IncidentId" }
+    post:
+      tags: [support]
+      summary: Solicitar apoyo (CU-15)
+      description: |
+        Solo el BRIGADIST con la asignación activa, en etapas ACCEPTED…CONTROLLED.
+        Si ya hay una solicitud `PENDING` del mismo tipo, responde 200 con ella (P-05).
+        **Simulación:** no se contacta ningún servicio real.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [supportType]
+              properties:
+                supportType: { $ref: "#/components/schemas/SupportType" }
+      responses:
+        "201":
+          description: Solicitud creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportRequest" }
+        "200":
+          description: Ya existía una pendiente del mismo tipo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportRequest" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /support-requests:
+    get:
+      tags: [support]
+      summary: Solicitudes de apoyo (CU-09, CU-19)
+      description: ADMIN y DISPLAY.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, RESOLVED], default: PENDING }
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/SupportRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /support-requests/{supportRequestId}/resolve:
+    parameters:
+      - name: supportRequestId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Uuid" }
+    post:
+      tags: [support]
+      summary: Marcar solicitud como atendida (CU-09)
+      description: Solo ADMIN. Si ya estaba `RESOLVED`, 200 sin cambios.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Solicitud atendida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────── reference ─────────────────────────
+  /reference/directory:
+    get:
+      tags: [reference]
+      summary: Directorio público de emergencias de México (CU-20, solo consulta)
+      description: ADMIN y DISPLAY. Contenido estático versionado (P-08). La app NO ofrece marcar.
+      responses:
+        "200":
+          description: Directorio
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, sources]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, number]
+                      properties:
+                        name: { type: string }
+                        number: { type: string }
+                        notes: { type: string }
+                  sources:
+                    type: array
+                    items: { $ref: "#/components/schemas/SourceRef" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /reference/guides:
+    get:
+      tags: [reference]
+      summary: Guías breves de actuación por tipo de incidente (RF-73, prioridad C)
+      description: ADMIN y DISPLAY.
+      responses:
+        "200":
+          description: Guías
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [typeCode, steps, sources]
+                      properties:
+                        typeCode: { $ref: "#/components/schemas/IncidentTypeCode" }
+                        steps:
+                          type: array
+                          items: { type: string }
+                        sources:
+                          type: array
+                          items: { $ref: "#/components/schemas/SourceRef" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token opaco de sesión (ADR-004). El mismo token se usa en el handshake de Socket.IO.
+
+  parameters:
+    IncidentId:
+      name: incidentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+    PairingId:
+      name: pairingId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Uuid" }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Valor opaco devuelto en `nextCursor`.
+      schema: { type: string }
+
+  responses:
+    ValidationFailed:
+      description: "Datos inválidos (code: VALIDATION_FAILED)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthenticated:
+      description: "Sin sesión válida o credenciales incorrectas (code: UNAUTHENTICATED)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: "El rol no puede realizar esta acción (code: FORBIDDEN)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: "Recurso inexistente (code: NOT_FOUND)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: |
+        El estado actual impide la acción. `code` indica el motivo y `current`
+        trae el estado vigente para que el cliente se actualice (CU-05 4a, CU-11 2a).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Gone:
+      description: "Emparejamiento caducado o ya consumido (code: PAIRING_EXPIRED)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: "Demasiadas peticiones (code: RATE_LIMITED). Cabecera Retry-After."
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    # ── primitivos ──
+    Uuid: { type: string, format: uuid }
+    Timestamp: { type: string, format: date-time, description: ISO 8601 en UTC, asignado por el servidor salvo que se indique }
+    Latitude: { type: number, minimum: -90, maximum: 90 }
+    Longitude: { type: number, minimum: -180, maximum: 180 }
+
+    # ── enumeraciones (D-03) ──
+    Role: { type: string, enum: [ADMIN, BRIGADIST, DISPLAY] }
+    DeviceType: { type: string, enum: [PHONE, WATCH, TV] }
+    Stage:
+      type: string
+      enum: [REGISTERED, ASSIGNED, REJECTED, ACCEPTED, EN_ROUTE, ON_SITE, CONTROLLED, CLOSED, CANCELLED]
+    IncidentTypeCode:
+      type: string
+      description: Catálogo ampliable (tabla); los valores iniciales son los de V-11.
+      examples: [EMERGENCY, ACCIDENT, FIRE, RISK]
+    PriorityCode: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+    Availability: { type: string, enum: [AVAILABLE, ON_MISSION, OFF_DUTY] }
+    RejectionReason: { type: string, enum: [BUSY, TOO_FAR, NO_EQUIPMENT, OTHER] }
+    SupportType: { type: string, enum: [MEDICAL, FIRE, SECURITY, STAFF, OTHER] }
+    LocationSource: { type: string, enum: [GPS, NETWORK, SIMULATED] }
+    AssignmentStatus: { type: string, enum: [ACTIVE, REJECTED, CANCELLED, COMPLETED] }
+    EventType:
+      type: string
+      enum: [INCIDENT_REGISTERED, INCIDENT_UPDATED, ASSIGNED, ACCEPTED, REJECTED, STAGE_CHANGED,
+             SUPPORT_REQUESTED, SUPPORT_RESOLVED, NOTE_ADDED, CLOSED, CANCELLED]
+
+    # ── errores (RFC 9457) ──
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, description: "URI del tipo de problema, p. ej. /problems/brigadist-unavailable" }
+        title: { type: string, description: Resumen legible en español }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          enum: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND,
+                 INVALID_TRANSITION, INCIDENT_NOT_ASSIGNABLE, BRIGADIST_UNAVAILABLE,
+                 NOT_ASSIGNED_TO_YOU, VERSION_MISMATCH, IDEMPOTENCY_MISMATCH,
+                 ON_MISSION, NOT_IN_SERVICE, PAIRING_EXPIRED, RATE_LIMITED, INTERNAL_ERROR]
+        errors:
+          type: array
+          description: Solo en VALIDATION_FAILED; un elemento por campo inválido.
+          items:
+            type: object
+            required: [path, message]
+            properties:
+              path: { type: string, examples: ["location.latitude"] }
+              message: { type: string }
+        current:
+          description: En 409, el estado vigente del recurso afectado.
+          oneOf:
+            - { $ref: "#/components/schemas/IncidentDetail" }
+            - { $ref: "#/components/schemas/Brigadist" }
+
+    # ── sesión ──
+    SessionGrant:
+      type: object
+      required: [token, principal]
+      properties:
+        token: { type: string, description: Token opaco; el cliente lo guarda cifrado }
+        principal: { $ref: "#/components/schemas/Principal" }
+    Principal:
+      type: object
+      required: [sessionId, role, deviceType]
+      properties:
+        sessionId: { $ref: "#/components/schemas/Uuid" }
+        role: { $ref: "#/components/schemas/Role" }
+        deviceType: { $ref: "#/components/schemas/DeviceType" }
+        user:
+          description: Ausente para DISPLAY.
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { $ref: "#/components/schemas/Uuid" }
+            displayName: { type: string }
+        brigadist: { $ref: "#/components/schemas/BrigadistRef" }
+
+    # ── catálogos ──
+    CatalogItem:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string }
+        label: { type: string, description: Etiqueta en español }
+    Catalogs:
+      type: object
+      required: [incidentTypes, priorityLevels, stages, rejectionReasons, supportTypes]
+      properties:
+        incidentTypes:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/CatalogItem" }
+              - type: object
+                required: [iconKey]
+                properties:
+                  iconKey: { type: string }
+        priorityLevels:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/CatalogItem" }
+              - type: object
+                required: [rank, colorHex]
+                properties:
+                  rank: { type: integer, minimum: 1, maximum: 4 }
+                  colorHex: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        stages:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/CatalogItem" }
+              - type: object
+                required: [active]
+                properties:
+                  active: { type: boolean }
+        rejectionReasons:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogItem" }
+        supportTypes:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogItem" }
+
+    # ── ubicación ──
+    GeoPoint:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { $ref: "#/components/schemas/Latitude" }
+        longitude: { $ref: "#/components/schemas/Longitude" }
+    LastLocation:
+      allOf:
+        - { $ref: "#/components/schemas/GeoPoint" }
+        - type: object
+          required: [source, receivedAt]
+          properties:
+            accuracyM: { type: [number, "null"], minimum: 0 }
+            source: { $ref: "#/components/schemas/LocationSource" }
+            receivedAt: { $ref: "#/components/schemas/Timestamp" }
+    LocationReport:
+      type: object
+      additionalProperties: false
+      required: [latitude, longitude, source, recordedAt]
+      properties:
+        latitude: { $ref: "#/components/schemas/Latitude" }
+        longitude: { $ref: "#/components/schemas/Longitude" }
+        accuracyM: { type: number, minimum: 0 }
+        source: { $ref: "#/components/schemas/LocationSource" }
+        recordedAt: { type: string, format: date-time, description: Hora del dispositivo (informativa) }
+    TrackPoint:
+      allOf:
+        - { $ref: "#/components/schemas/GeoPoint" }
+        - type: object
+          required: [source, receivedAt]
+          properties:
+            accuracyM: { type: [number, "null"] }
+            source: { $ref: "#/components/schemas/LocationSource" }
+            receivedAt: { $ref: "#/components/schemas/Timestamp" }
+
+    # ── brigadistas ──
+    BrigadistRef:
+      type: object
+      required: [id, callSign]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        callSign: { type: string, examples: ["B-07"] }
+        displayName: { type: string, description: Ausente para DISPLAY (RNF-09) }
+    Brigadist:
+      allOf:
+        - { $ref: "#/components/schemas/BrigadistRef" }
+        - type: object
+          required: [availability, availabilityChangedAt, version, lastLocation, online]
+          properties:
+            availability: { $ref: "#/components/schemas/Availability" }
+            availabilityChangedAt: { $ref: "#/components/schemas/Timestamp" }
+            version: { type: integer, minimum: 1 }
+            lastLocation:
+              oneOf:
+                - { $ref: "#/components/schemas/LastLocation" }
+                - { type: "null" }
+            online: { type: boolean, description: "Calculado: última ubicación reciente (E1 §5)" }
+            activeIncidentId: { type: [string, "null"], format: uuid }
+            distanceMeters: { type: number, description: Solo si se pidió nearLat/nearLon }
+
+    # ── incidentes ──
+    IncidentCreate:
+      type: object
+      additionalProperties: false
+      required: [id, typeCode, priorityCode, description, location]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        typeCode: { $ref: "#/components/schemas/IncidentTypeCode" }
+        priorityCode: { $ref: "#/components/schemas/PriorityCode" }
+        description: { type: string, minLength: 1, maxLength: 500 }
+        location:
+          allOf:
+            - { $ref: "#/components/schemas/GeoPoint" }
+            - type: object
+              properties:
+                reference: { type: string, maxLength: 200 }
+    IncidentSummary:
+      type: object
+      required: [id, folio, typeCode, priorityCode, stage, stageChangedAt, location, createdAt, version, assignedBrigadist, pendingSupportCount]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        folio: { type: string, examples: ["INC-000123"] }
+        typeCode: { $ref: "#/components/schemas/IncidentTypeCode" }
+        priorityCode: { $ref: "#/components/schemas/PriorityCode" }
+        stage: { $ref: "#/components/schemas/Stage" }
+        stageChangedAt: { $ref: "#/components/schemas/Timestamp" }
+        location:
+          allOf:
+            - { $ref: "#/components/schemas/GeoPoint" }
+            - type: object
+              properties:
+                reference: { type: [string, "null"] }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        version: { type: integer, minimum: 1 }
+        assignedBrigadist:
+          oneOf:
+            - { $ref: "#/components/schemas/BrigadistRef" }
+            - { type: "null" }
+        pendingSupportCount: { type: integer, minimum: 0 }
+    IncidentDetail:
+      allOf:
+        - { $ref: "#/components/schemas/IncidentSummary" }
+        - type: object
+          required: [description, createdBy, assignment, timings, supportRequests]
+          properties:
+            description: { type: string }
+            createdBy:
+              type: object
+              required: [id, displayName]
+              properties:
+                id: { $ref: "#/components/schemas/Uuid" }
+                displayName: { type: string }
+            assignment:
+              oneOf:
+                - { $ref: "#/components/schemas/Assignment" }
+                - { type: "null" }
+            timings: { $ref: "#/components/schemas/Timings" }
+            supportRequests:
+              type: array
+              items: { $ref: "#/components/schemas/SupportRequest" }
+    Assignment:
+      type: object
+      required: [id, brigadist, status, assignedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        brigadist: { $ref: "#/components/schemas/Brigadist" }
+        status: { $ref: "#/components/schemas/AssignmentStatus" }
+        assignedAt: { $ref: "#/components/schemas/Timestamp" }
+        acceptedAt: { type: [string, "null"], format: date-time }
+        endedAt: { type: [string, "null"], format: date-time }
+        rejectionReason:
+          oneOf:
+            - { $ref: "#/components/schemas/RejectionReason" }
+            - { type: "null" }
+    Timings:
+      type: object
+      description: |
+        Duraciones en segundos calculadas por el servidor desde la bitácora (E5 §5).
+        `null` si el hito final aún no ocurrió. Para cronómetros en vivo, el cliente
+        usa `stageChangedAt`/`createdAt` + corrección de desfase (ADR-011).
+      required: [assignmentSeconds, responseSeconds, travelSeconds, onSiteSeconds, totalSeconds, stageEnteredAt]
+      properties:
+        assignmentSeconds: { type: [integer, "null"] }
+        responseSeconds: { type: [integer, "null"] }
+        travelSeconds: { type: [integer, "null"] }
+        onSiteSeconds: { type: [integer, "null"] }
+        totalSeconds: { type: [integer, "null"] }
+        stageEnteredAt:
+          type: object
+          description: Primera entrada en cada etapa alcanzada.
+          additionalProperties: { $ref: "#/components/schemas/Timestamp" }
+          propertyNames: { $ref: "#/components/schemas/Stage" }
+
+    # ── comandos ──
+    StageCommand:
+      description: Unión discriminada por `target` (ADR-010).
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [target]
+          properties:
+            target: { type: string, enum: [ACCEPTED, EN_ROUTE, ON_SITE, CONTROLLED] }
+        - type: object
+          additionalProperties: false
+          required: [target, reason]
+          properties:
+            target: { type: string, const: REJECTED }
+            reason: { $ref: "#/components/schemas/RejectionReason" }
+        - type: object
+          additionalProperties: false
+          required: [target]
+          properties:
+            target: { type: string, const: CLOSED }
+            note: { type: string, maxLength: 500 }
+        - type: object
+          additionalProperties: false
+          required: [target, reason]
+          properties:
+            target: { type: string, const: CANCELLED }
+            reason: { type: string, minLength: 1, maxLength: 500 }
+    CommandResult:
+      type: object
+      required: [changed, incident, serverTime]
+      properties:
+        changed: { type: boolean, description: "false = reintento sin efecto (idempotencia)" }
+        incident: { $ref: "#/components/schemas/IncidentDetail" }
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+
+    # ── bitácora ──
+    IncidentEvent:
+      type: object
+      required: [id, incidentId, occurredAt, eventType, actor, incidentVersion, details]
+      properties:
+        id: { type: integer, description: Orden de la bitácora }
+        incidentId: { $ref: "#/components/schemas/Uuid" }
+        occurredAt: { $ref: "#/components/schemas/Timestamp" }
+        eventType: { $ref: "#/components/schemas/EventType" }
+        fromStage:
+          oneOf:
+            - { $ref: "#/components/schemas/Stage" }
+            - { type: "null" }
+        toStage:
+          oneOf:
+            - { $ref: "#/components/schemas/Stage" }
+            - { type: "null" }
+        actor:
+          type: object
+          required: [role]
+          properties:
+            role: { type: string, enum: [ADMIN, BRIGADIST, SYSTEM] }
+            userId: { type: [string, "null"], format: uuid }
+            displayName: { type: [string, "null"] }
+            deviceType:
+              oneOf:
+                - { $ref: "#/components/schemas/DeviceType" }
+                - { type: "null" }
+        incidentVersion: { type: integer }
+        details: { type: object, description: "Según eventType (E5 §3.8)" }
+
+    # ── apoyo ──
+    SupportRequest:
+      type: object
+      required: [id, incidentId, brigadist, supportType, status, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        incidentId: { $ref: "#/components/schemas/Uuid" }
+        incidentFolio: { type: string }
+        brigadist: { $ref: "#/components/schemas/BrigadistRef" }
+        supportType: { $ref: "#/components/schemas/SupportType" }
+        status: { type: string, enum: [PENDING, RESOLVED] }
+        location:
+          oneOf:
+            - { $ref: "#/components/schemas/GeoPoint" }
+            - { type: "null" }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        resolvedAt: { type: [string, "null"], format: date-time }
+        resolutionNote: { type: [string, "null"] }
+
+    # ── fotos iniciales (ADR-002) ──
+    OperationsSnapshot:
+      type: object
+      required: [serverTime, incidents, brigadists, pendingSupportRequests]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        incidents:
+          description: Solo incidentes activos.
+          type: array
+          items: { $ref: "#/components/schemas/IncidentSummary" }
+        brigadists:
+          type: array
+          items: { $ref: "#/components/schemas/Brigadist" }
+        pendingSupportRequests:
+          type: array
+          items: { $ref: "#/components/schemas/SupportRequest" }
+    WatchMission:
+      type: object
+      description: Lo mínimo que el reloj necesita (RNF-11).
+      required: [assignmentId, incidentId, folio, typeCode, priorityCode, description, location, stage, stageChangedAt, version, assignedAt]
+      properties:
+        assignmentId: { $ref: "#/components/schemas/Uuid" }
+        incidentId: { $ref: "#/components/schemas/Uuid" }
+        folio: { type: string }
+        typeCode: { $ref: "#/components/schemas/IncidentTypeCode" }
+        priorityCode: { $ref: "#/components/schemas/PriorityCode" }
+        description: { type: string, description: Puede truncarse en la interfaz del reloj }
+        location:
+          allOf:
+            - { $ref: "#/components/schemas/GeoPoint" }
+            - type: object
+              properties:
+                reference: { type: [string, "null"] }
+        stage: { $ref: "#/components/schemas/Stage" }
+        stageChangedAt: { $ref: "#/components/schemas/Timestamp" }
+        version: { type: integer }
+        assignedAt: { $ref: "#/components/schemas/Timestamp" }
+        supportRequests:
+          type: array
+          items: { $ref: "#/components/schemas/SupportRequest" }
+    WatchSnapshot:
+      type: object
+      required: [serverTime, brigadist, mission]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        brigadist: { $ref: "#/components/schemas/Brigadist" }
+        mission:
+          oneOf:
+            - { $ref: "#/components/schemas/WatchMission" }
+            - { type: "null" }
+
+    # ── eventos Socket.IO (E7, docs/07-eventos-socketio.md) ──
+    # No son respuestas HTTP: se documentan aquí para tener una sola fuente de esquemas.
+    RtIncidentChange:
+      type: string
+      description: Qué provocó el cambio; los clientes lo usan para decidir alertas (CU-19).
+      enum: [REGISTERED, UPDATED, ASSIGNED, ACCEPTED, REJECTED, STAGE_CHANGED, CLOSED, CANCELLED, SUPPORT_CHANGED]
+    RtIncidentRegistered:
+      description: "Evento `incident.registered` → salas admins, displays"
+      type: object
+      required: [serverTime, incident]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        incident: { $ref: "#/components/schemas/IncidentSummary" }
+    RtIncidentChanged:
+      description: "Evento `incident.changed` → salas admins, displays"
+      type: object
+      required: [serverTime, change, incident]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        change: { $ref: "#/components/schemas/RtIncidentChange" }
+        previousPriorityCode:
+          description: Solo si `change = UPDATED` y cambió la prioridad.
+          oneOf:
+            - { $ref: "#/components/schemas/PriorityCode" }
+            - { type: "null" }
+        incident: { $ref: "#/components/schemas/IncidentSummary" }
+    RtBrigadistChanged:
+      description: "Evento `brigadist.changed` → salas admins, displays (sin displayName para displays)"
+      type: object
+      required: [serverTime, brigadist]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        brigadist: { $ref: "#/components/schemas/Brigadist" }
+    RtBrigadistLocation:
+      description: "Evento `brigadist.location` → salas admins, displays"
+      type: object
+      required: [serverTime, brigadistId, lastLocation]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        brigadistId: { $ref: "#/components/schemas/Uuid" }
+        lastLocation: { $ref: "#/components/schemas/LastLocation" }
+    RtSupportEvent:
+      description: "Eventos `support.requested` y `support.resolved` → salas admins, displays, brigadist:{id}"
+      type: object
+      required: [serverTime, supportRequest]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        supportRequest: { $ref: "#/components/schemas/SupportRequest" }
+    RtMissionAssigned:
+      description: "Evento `mission.assigned` → sala brigadist:{id} (el reloj vibra)"
+      type: object
+      required: [serverTime, mission]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        mission: { $ref: "#/components/schemas/WatchMission" }
+    RtMissionChanged:
+      description: "Evento `mission.changed` → sala brigadist:{id}"
+      type: object
+      required: [serverTime, change, mission]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        change: { $ref: "#/components/schemas/RtIncidentChange" }
+        mission: { $ref: "#/components/schemas/WatchMission" }
+    RtMissionEnded:
+      description: "Evento `mission.ended` → sala brigadist:{id}"
+      type: object
+      required: [serverTime, assignmentId, incidentId, folio, reason, incidentVersion, brigadist]
+      properties:
+        serverTime: { $ref: "#/components/schemas/Timestamp" }
+        assignmentId: { $ref: "#/components/schemas/Uuid" }
+        incidentId: { $ref: "#/components/schemas/Uuid" }
+        folio: { type: string }
+        reason: { type: string, enum: [CLOSED, CANCELLED, REJECTED] }
+        incidentVersion: { type: integer }
+        brigadist:
+          description: Disponibilidad resultante del brigadista.
+          $ref: "#/components/schemas/Brigadist"
+    RtConnectError:
+      description: "Campo `data` del error `connect_error` del handshake"
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, enum: [UNAUTHENTICATED, UNSUPPORTED_PROTOCOL] }
+
+    # ── referencia ──
+    SourceRef:
+      type: object
+      required: [title, url]
+      properties:
+        title: { type: string }
+        url: { type: string, format: uri }
