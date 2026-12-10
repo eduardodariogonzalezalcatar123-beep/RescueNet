@@ -78,6 +78,8 @@ interface SyncModel<S : Any, T : Any> {
  * @param fetchSnapshot la foto inicial (p. ej. GET /snapshot/operations).
  * @param model cómo se construye y se actualiza el estado.
  * @param log mensajes de diagnóstico (eventos ilegibles, reintentos).
+ * @param onEvent cada evento recibido en vivo, antes de aplicarlo; nunca la foto inicial.
+ *   Sirve para las alertas (E7 §4), que solo se derivan de eventos en vivo.
  */
 open class SnapshotSync<S : Any, T : Any>(
     private val scope: CoroutineScope,
@@ -89,6 +91,7 @@ open class SnapshotSync<S : Any, T : Any>(
     private val retryDelayMillis: Long = 2_000,
     private val localMillis: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = {},
+    private val onEvent: (RtPayload) -> Unit = {},
 ) {
     private val _view = MutableStateFlow(SyncView<T>(SyncStatus.Offline(null), null))
     val view: StateFlow<SyncView<T>> = _view.asStateFlow()
@@ -176,6 +179,7 @@ open class SnapshotSync<S : Any, T : Any>(
             }
             is RealtimeMessage.Event -> {
                 clock.update(message.payload.serverTime, message.receivedAtMillis)
+                onEvent(message.payload)
                 val current = _view.value.data
                 if (syncing || current == null || _view.value.status != SyncStatus.Live) {
                     // Antes de tener la foto, o mientras llega, se guardan (E7 §5).

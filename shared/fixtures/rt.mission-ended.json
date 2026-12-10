@@ -1,16 +1,16 @@
 {
-  "serverTime": "2026-12-09T12:00:25.000Z",
+  "serverTime": "2026-12-09T12:00:29.000Z",
   "assignmentId": "00000000-0000-4000-8000-000000000006",
   "incidentId": "00000000-0000-4000-8000-000000000005",
   "folio": "INC-000001",
   "reason": "CLOSED",
-  "incidentVersion": 8,
+  "incidentVersion": 10,
   "brigadist": {
     "id": "00000000-0000-4000-8000-000000000004",
     "callSign": "B-01",
     "displayName": "Brigadista B-01",
     "availability": "AVAILABLE",
-    "availabilityChangedAt": "2026-12-09T12:00:24.000Z",
+    "availabilityChangedAt": "2026-12-09T12:00:28.000Z",
     "version": 4,
     "lastLocation": {
       "latitude": 19.4361,

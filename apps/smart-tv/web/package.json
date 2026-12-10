@@ -6,15 +6,18 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "maplibre-gl": "6.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "socket.io-client": "4.8.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",

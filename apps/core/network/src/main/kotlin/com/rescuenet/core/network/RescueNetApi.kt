@@ -7,6 +7,7 @@ import com.rescuenet.core.model.Brigadist
 import com.rescuenet.core.model.BrigadistList
 import com.rescuenet.core.model.Catalogs
 import com.rescuenet.core.model.CommandResult
+import com.rescuenet.core.model.Directory
 import com.rescuenet.core.model.GeoPoint
 import com.rescuenet.core.model.HealthResponse
 import com.rescuenet.core.model.IncidentCreate
@@ -32,6 +33,10 @@ import com.rescuenet.core.model.RescueNetJson
 import com.rescuenet.core.model.SessionGrant
 import com.rescuenet.core.model.Stage
 import com.rescuenet.core.model.StageCommand
+import com.rescuenet.core.model.SupportType
+import com.rescuenet.core.model.SupportRequestCreate
+import com.rescuenet.core.model.SupportResolveRequest
+import com.rescuenet.core.model.SupportRequest
 import com.rescuenet.core.model.WatchSnapshot
 import java.net.URLEncoder
 
@@ -132,6 +137,23 @@ class RescueNetApi(private val rest: RestClient) {
 
     suspend fun changeStage(incidentId: String, command: StageCommand): ApiResult<CommandResult> =
         rest.call(HttpMethod.POST, "/incidents/${segment(incidentId)}/stage", CommandResult.serializer(), command, StageCommand.serializer())
+
+    /** CU-15. 201 la primera vez; 200 con la pendiente si ya había una del mismo tipo (P-05). */
+    suspend fun requestSupport(incidentId: String, supportType: SupportType): ApiResult<SupportRequest> =
+        rest.call(
+            HttpMethod.POST, "/incidents/${segment(incidentId)}/support-requests", SupportRequest.serializer(),
+            SupportRequestCreate(supportType), SupportRequestCreate.serializer(),
+        )
+
+    /** CU-09. Si ya estaba atendida, 200 sin cambios. Solo ADMIN. */
+    suspend fun resolveSupport(supportRequestId: String, note: String?): ApiResult<SupportRequest> =
+        rest.call(
+            HttpMethod.POST, "/support-requests/${segment(supportRequestId)}/resolve", SupportRequest.serializer(),
+            SupportResolveRequest(note?.trim()?.takeIf { it.isNotEmpty() }), SupportResolveRequest.serializer(),
+        )
+
+    /** CU-20: directorio público de solo consulta (la app nunca marca). */
+    suspend fun directory(): ApiResult<Directory> = rest.call<Unit, Directory>(HttpMethod.GET, "/reference/directory", Directory.serializer())
 
     // ── Reloj: emparejamiento, misión, disponibilidad y ubicación ──────────
 

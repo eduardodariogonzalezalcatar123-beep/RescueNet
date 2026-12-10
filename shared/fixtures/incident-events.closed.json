@@ -127,6 +127,42 @@
       "id": 8,
       "incidentId": "00000000-0000-4000-8000-000000000005",
       "occurredAt": "2026-12-09T12:00:23.000Z",
+      "eventType": "SUPPORT_REQUESTED",
+      "fromStage": null,
+      "toStage": null,
+      "actor": {
+        "role": "BRIGADIST",
+        "userId": "00000000-0000-4000-8000-000000000004",
+        "displayName": "Brigadista B-01",
+        "deviceType": "WATCH"
+      },
+      "incidentVersion": 8,
+      "details": {
+        "supportType": "MEDICAL"
+      }
+    },
+    {
+      "id": 9,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:25.000Z",
+      "eventType": "SUPPORT_RESOLVED",
+      "fromStage": null,
+      "toStage": null,
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 9,
+      "details": {
+        "note": "Simulación: se coordinó por radio"
+      }
+    },
+    {
+      "id": 10,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:27.000Z",
       "eventType": "NOTE_ADDED",
       "fromStage": null,
       "toStage": null,
@@ -136,16 +172,16 @@
         "displayName": "Coordinación (ejemplo)",
         "deviceType": "PHONE"
       },
-      "incidentVersion": 7,
+      "incidentVersion": 9,
       "details": {
         "text": "Simulación: se solicitó ventilar el área",
-        "noteId": "00000000-0000-4000-8000-000000000009"
+        "noteId": "00000000-0000-4000-8000-000000000010"
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "incidentId": "00000000-0000-4000-8000-000000000005",
-      "occurredAt": "2026-12-09T12:00:24.000Z",
+      "occurredAt": "2026-12-09T12:00:28.000Z",
       "eventType": "CLOSED",
       "fromStage": "CONTROLLED",
       "toStage": "CLOSED",
@@ -155,7 +191,7 @@
         "displayName": "Coordinación (ejemplo)",
         "deviceType": "PHONE"
       },
-      "incidentVersion": 8,
+      "incidentVersion": 10,
       "details": {
         "note": "Simulación: sin lesionados"
       }

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Notificaciones de alertas (H7-C): críticos, rechazos y apoyos. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 17+ bloquea la red local a las apps con targetSdk 37 sin este permiso
          (en tiempo de ejecución, grupo NEARBY_DEVICES). El servidor está en la LAN (ADR-011).
          La pantalla de conexión lo pide antes de probar el servidor. -->

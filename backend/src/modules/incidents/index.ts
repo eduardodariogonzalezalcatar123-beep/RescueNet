@@ -2,7 +2,7 @@
 export { IncidentsService, audienceOf } from './service.ts';
 export { createIncidentsRouter } from './routes.ts';
 export { allowedTargets, availabilityEffect, checkTransition, isActiveStage, targetActor } from './state-machine.ts';
-export { findIncidentDetail, findIncidentSummary, lockIncident, setIncidentStage } from './repository.ts';
+export { bumpIncidentVersion, findIncidentDetail, findIncidentSummary, lockIncident, setIncidentStage } from './repository.ts';
 export { findActiveMission, findMissionTarget } from './mission-view.ts';
 export type { MissionTarget } from './mission-view.ts';
 export type { IncidentCore } from './repository.ts';

@@ -11,4 +11,7 @@ object AdminActions {
     fun canAssign(stage: Stage) = stage == Stage.REGISTERED || stage == Stage.REJECTED
     fun canClose(stage: Stage) = stage == Stage.CONTROLLED
     fun canCancel(stage: Stage) = stage.isActive
+
+    /** CU-06: descripción y prioridad, mientras no esté cerrado ni cancelado. */
+    fun canEdit(stage: Stage) = stage.isActive
 }

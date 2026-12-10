@@ -2,6 +2,7 @@ package com.rescuenet.mobile.ui.common
 
 import androidx.compose.ui.graphics.Color
 import com.rescuenet.core.model.Catalogs
+import com.rescuenet.core.model.MapDefaults
 import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.Stage
 
@@ -32,6 +33,9 @@ class CatalogLabels(private val catalogs: Catalogs?) {
     fun rejectionReason(code: String): String = catalogs?.rejectionReasons?.firstOrNull { it.code == code }?.label ?: code
 
     fun supportType(code: String): String = catalogs?.supportTypes?.firstOrNull { it.code == code }?.label ?: code
+
+    /** Zona de la demo para abrir los mapas (H7-A); sin catálogos, la de omisión. */
+    val mapDefaults: MapDefaults get() = catalogs?.mapDefaults ?: MapDefaults.DEFAULT
 
     private companion object {
         val DEFAULT_TYPES = listOf(

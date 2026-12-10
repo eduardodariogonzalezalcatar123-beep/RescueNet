@@ -200,6 +200,45 @@ describe('tiempo real de punta a punta (PostgreSQL y Socket.IO reales)', { skip:
     assert.equal(ended.payload.reason, 'REJECTED');
   });
 
+  it('apoyo (H7): admins, TV (sin nombres) y el reloj reciben support.* y el contador nuevo', async () => {
+    const adminSocket = await connect(admin);
+    const tv = await connect(tvToken);
+    const watchA = await connect(alpha.token);
+    const watchB = await connect(bravo.token);
+    const body = incidentBody();
+    await post('/incidents', admin, body);
+    await post(`/incidents/${body.id}/assignment`, admin, { brigadistId: bravo.id });
+    await stage(body.id, bravo.token, { target: 'ACCEPTED' });
+
+    const created = await post(`/incidents/${body.id}/support-requests`, bravo.token, { supportType: 'MEDICAL' });
+    assert.equal(created.status, 201);
+    const forRequest = (p: { supportRequest: { id: string } }) => p.supportRequest.id === created.body.id;
+    const [toAdmin, toTv, toWatch, counter, mission] = await Promise.all([
+      adminSocket.waitFor('support.requested', forRequest),
+      tv.waitFor('support.requested', forRequest),
+      watchB.waitFor('support.requested', forRequest),
+      tv.waitFor('incident.changed', (p) => p.incident.id === body.id && p.change === 'SUPPORT_CHANGED'),
+      watchB.waitFor('mission.changed', (p) => p.mission.incidentId === body.id && p.change === 'SUPPORT_CHANGED'),
+    ]);
+    assertContractAndLatency([toAdmin, toTv, toWatch, counter, mission], 'apoyo');
+    assert.equal(toAdmin.payload.supportRequest.brigadist.displayName, 'Brigadista R-02');
+    assert.ok(!JSON.stringify([toTv.payload, counter.payload]).includes('displayName'), 'TV sin nombres (R-05)');
+    assert.equal(counter.payload.incident.pendingSupportCount, 1);
+    assert.equal(mission.payload.mission.supportRequests.length, 1);
+
+    assert.equal((await post(`/support-requests/${created.body.id}/resolve`, admin, {})).status, 200);
+    const [resolvedTv, resolvedWatch] = await Promise.all([
+      tv.waitFor('support.resolved', forRequest),
+      watchB.waitFor('support.resolved', forRequest),
+    ]);
+    assert.equal(resolvedTv.payload.supportRequest.status, 'RESOLVED');
+    assert.equal(resolvedWatch.payload.supportRequest.status, 'RESOLVED');
+    // El reloj de otro brigadista no recibe nada de este apoyo.
+    assert.ok(!watchA.events.some((e) => e.event.startsWith('support.') || e.payload.mission?.incidentId === body.id));
+    // Deja a R-02 libre para las pruebas siguientes.
+    assert.equal((await stage(body.id, admin, { target: 'CANCELLED', reason: 'Fin de la prueba' })).status, 200);
+  });
+
   it('resincronización: la TV desconectada pierde eventos, la foto inicial la pone al día y sigue en vivo', async () => {
     const body = incidentBody();
     await post('/incidents', admin, body);

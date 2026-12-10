@@ -4,14 +4,14 @@
   "typeCode": "FIRE",
   "priorityCode": "CRITICAL",
   "stage": "CLOSED",
-  "stageChangedAt": "2026-12-09T12:00:24.000Z",
+  "stageChangedAt": "2026-12-09T12:00:28.000Z",
   "location": {
     "latitude": 19.4326,
     "longitude": -99.1332,
     "reference": "Frente a la entrada principal"
   },
   "createdAt": "2026-12-09T12:00:06.000Z",
-  "version": 8,
+  "version": 10,
   "assignedBrigadist": null,
   "pendingSupportCount": 0,
   "description": "Simulación: humo visible en el segundo piso de un edificio de oficinas",
@@ -26,7 +26,7 @@
       "callSign": "B-01",
       "displayName": "Brigadista B-01",
       "availability": "AVAILABLE",
-      "availabilityChangedAt": "2026-12-09T12:00:24.000Z",
+      "availabilityChangedAt": "2026-12-09T12:00:28.000Z",
       "version": 4,
       "lastLocation": {
         "latitude": 19.4361,
@@ -41,7 +41,7 @@
     "status": "COMPLETED",
     "assignedAt": "2026-12-09T12:00:09.000Z",
     "acceptedAt": "2026-12-09T12:00:16.000Z",
-    "endedAt": "2026-12-09T12:00:24.000Z",
+    "endedAt": "2026-12-09T12:00:28.000Z",
     "rejectionReason": null
   },
   "timings": {
@@ -53,12 +53,32 @@
     "stageEnteredAt": {
       "ACCEPTED": "2026-12-09T12:00:16.000Z",
       "ASSIGNED": "2026-12-09T12:00:09.000Z",
-      "CLOSED": "2026-12-09T12:00:24.000Z",
+      "CLOSED": "2026-12-09T12:00:28.000Z",
       "CONTROLLED": "2026-12-09T12:00:22.000Z",
       "EN_ROUTE": "2026-12-09T12:00:20.000Z",
       "ON_SITE": "2026-12-09T12:00:21.000Z",
       "REGISTERED": "2026-12-09T12:00:06.000Z"
     }
   },
-  "supportRequests": []
+  "supportRequests": [
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "incidentFolio": "INC-000001",
+      "brigadist": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "callSign": "B-01",
+        "displayName": "Brigadista B-01"
+      },
+      "supportType": "MEDICAL",
+      "status": "RESOLVED",
+      "location": {
+        "latitude": 19.4361,
+        "longitude": -99.1402
+      },
+      "createdAt": "2026-12-09T12:00:23.000Z",
+      "resolvedAt": "2026-12-09T12:00:25.000Z",
+      "resolutionNote": "Simulación: se coordinó por radio"
+    }
+  ]
 }

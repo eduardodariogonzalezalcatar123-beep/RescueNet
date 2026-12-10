@@ -45,6 +45,18 @@ Implementado hasta ahora (detalle en [docs/fase2/H1-verificaciones.md](docs/fase
 - H5.4: servicio en primer plano del reloj: misión en vivo, ubicación real por GPS (60 s disponible, 15 s en misión) y aviso de misión nueva con vibración, con la pantalla apagada.
 - H5.5: pantallas de misión del reloj: misión nueva (aceptar o rechazar con motivo), pasos con confirmación, espera del cierre y finales (cerrada, cancelada, rechazada).
 - H5.6: prueba de salida del reloj con el Pixel 8 (D1 a D5, rechazo y reasignación, cancelación) superada; con ella, el reloj envía cada punto nuevo al llegar, el servicio se reinicia solo si Android cierra el proceso, y "sin conexión" pasa a 150 s.
+- H6.1: el backend sirve la TV web en `/tv` (la imagen de Docker la compila); el umbral "sin conexión" vive en los contratos compartidos ([registro de H6](docs/fase2/H6-tv.md)).
+- H6.2: lógica de la TV web sin React (sincronización con foto inicial, versiones, reconexión y hora del servidor; datos del tablero, unidades y mapa), probada con `node --test` y contra el servidor real.
+- H6.3: vinculación de la TV por código, sesión guardada en el navegador y vuelta al código con aviso si la sesión se cierra; probada en Chrome contra el servidor en Docker.
+- H6.4: centro de operaciones en la TV: mapa con incidentes y brigadistas, tablero de activos con cronómetros y panel de unidades con "sin conexión"; probado en Chrome con un escenario simulado.
+- H6.5: app de Android TV con el servidor fijado al compilar, red sin cifrar solo hacia ese servidor y pantalla de reintento; probada en un emulador de Android TV con la aprobación desde el teléfono.
+- H6.6: prueba de salida en el emulador de Android TV con el Pixel 8: D1 a D5 en la TV en unos 250 ms sin tocarla, rechazo y corrección del desfase de reloj. **H6 cerrado.**
+- H7.1 ([registro de H7](docs/fase2/H7-funciones-s.md)): zona de la demo configurable (`RESCUENET_DEMO_AREA` en `.env`): los mapas del teléfono y de la TV y los guiones de demo abren donde estén los dispositivos.
+- H7.2: backend de solicitudes de apoyo (pedir, listar, atender, con sus eventos en tiempo real) y directorio público de emergencias (911 y 089, con fuente oficial; solo consulta).
+- H7.3: reloj: *Pedir apoyo* (dos toques) con el estado de cada solicitud en vivo, y vibración breve si la misión sube a crítica.
+- H7.4: teléfono: editar descripción y prioridad, añadir notas, atender apoyos, directorio (solo consulta) y notificaciones de alerta (crítico nuevo, subida a crítico, rechazo, apoyo).
+- H7.5: TV: franja de alertas (apoyo pendiente, rechazo, crítico nuevo o subido) y borde en la fila del incidente.
+- H7.6: prueba de salida con el Pixel 8, el emulador de TV y `demo:brigadist` como reloj (modo nuevo `support`): apoyo, subida a crítico, notas, rechazo y reasignación, con las alertas en los tres. **H7 cerrado.**
 
 ## Levantar el servidor
 
@@ -58,6 +70,7 @@ curl http://localhost:3000/api/v1/health                       # {"status":"ok",
 npm run db:seed                                                # usuarios de demo (una vez)
 npm run demo:http                                              # demo completa (E6 §6) por HTTP y Socket.IO, sin apps
 npm run demo:brigadist                                         # brigadista simulado (hace de reloj): muestra un código para aprobar en el teléfono
+DEMO_BRIGADIST_MODE=support npm run demo:brigadist             # igual, pero en el sitio pide apoyo y espera a que lo atiendan (también: reject)
 npm run stack:down                                             # detener
 ```
 
@@ -70,6 +83,17 @@ cd apps
 ./gradlew :smartwatch:installDebug                                                # emulador en la misma máquina (http://10.0.2.2:3000)
 ./gradlew :smartwatch:installDebug -Prescuenet.watchServerUrl=http://192.168.1.83:3000   # reloj real o emulador en otra máquina
 ```
+
+App de la TV (Android TV, WebView con la web de `/tv/`). Igual que el reloj, el servidor se fija al compilar (decisión H6-H):
+
+```bash
+cd apps
+./gradlew :smart-tv:android-shell:installDebug                                              # emulador en la misma máquina
+./gradlew :smart-tv:android-shell:installDebug -Prescuenet.tvServerUrl=http://192.168.1.83:3000   # TV o emulador en otra máquina
+```
+Si el servidor no responde, la TV lo dice y reintenta cada 5 s; la vinculación se hace con el código que muestra.
+Zona de los mapas: `RESCUENET_DEMO_AREA=latitud,longitud` en `infrastructure/docker/.env` (vacía, el Centro de la CDMX).
+
 PostgreSQL **no** se expone a la red: solo se publica en `127.0.0.1` para las pruebas y las semillas.
 
 Usuarios de demo (ficticios): `admin`, con la contraseña `SEED_DEMO_PASSWORD` de
@@ -81,10 +105,12 @@ Para seguirla en una pantalla: `DEMO_STEP_DELAY_MS=2000`. Cada ejecución crea y
 Además de las respuestas REST, verifica que cada paso produzca sus eventos de tiempo real en el smartphone, la TV y el reloj, en menos de 2 s; si falta uno, termina con código 1.
 
 Pruebas: `npm test` (las de base de datos usan bases `rescuenet_test_*` y necesitan el stack levantado). Tipos: `npm run typecheck`.
+La prueba de la TV contra el servidor real se activa con `RESCUENET_IT_SERVER=http://127.0.0.1:3000` y `SEED_DEMO_PASSWORD` en el entorno.
 Si cambia un contrato de `shared/contracts`: `npm run fixtures:generate` regenera los ejemplos de `shared/fixtures/` que usan las pruebas de Kotlin.
 
 TV web en desarrollo (con el backend corriendo): `npm run dev -w apps/smart-tv/web` y abrir
-`http://localhost:5173/tv/`.
+`http://localhost:5173/tv/`. La versión compilada la sirve el backend en `http://<servidor>:3000/tv/`:
+dentro de Docker se compila sola; fuera, con `npm run tv:build`.
 
 ## Compilar las apps Android
 

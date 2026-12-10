@@ -33,14 +33,18 @@ const CALL_SIGN = process.env.DEMO_CALL_SIGN ?? 'B-01';
 const STEP_DELAY_MS = Number(process.env.DEMO_STEP_DELAY_MS ?? 0);
 const ADMIN_PASSWORD = process.env.SEED_DEMO_PASSWORD;
 
-/** Punto ficticio del incidente (Centro Histórico, CDMX) y recorrido simulado hacia él. */
-const INCIDENT_LOCATION = { latitude: 19.4326, longitude: -99.1332, reference: 'Simulación: frente a la puerta principal' };
-const ROUTE = [
-  { latitude: 19.4372, longitude: -99.1405 },
-  { latitude: 19.4355, longitude: -99.1378 },
-  { latitude: 19.4340, longitude: -99.1354 },
-  { latitude: 19.4328, longitude: -99.1335 },
+/**
+ * Incidente ficticio en el centro de la zona de la demo (H7-A, `mapDefaults` de /catalogs) y
+ * recorrido simulado hacia él desde unos 900 m al noroeste. Se fijan al leer los catálogos.
+ */
+const ROUTE_OFFSETS = [
+  { latitude: 0.0046, longitude: -0.0073 },
+  { latitude: 0.0029, longitude: -0.0046 },
+  { latitude: 0.0014, longitude: -0.0022 },
+  { latitude: 0.0002, longitude: -0.0003 },
 ];
+let INCIDENT_LOCATION = { latitude: 0, longitude: 0, reference: 'Simulación: frente a la puerta principal' };
+let ROUTE: { latitude: number; longitude: number }[] = [];
 
 /** RNF-01: menos de 2 s de punta a punta en red local. */
 const MAX_LATENCY_MS = 2000;
@@ -263,6 +267,10 @@ async function main(): Promise<void> {
   const type = catalogs.incidentTypes.find((t) => t.code === 'FIRE') ?? catalogs.incidentTypes[0];
   check(type, 'El catálogo de tipos de incidente está vacío');
   ok(`${catalogs.incidentTypes.length} tipos, ${catalogs.priorityLevels.length} prioridades, ${catalogs.stages.length} etapas`);
+  const center = catalogs.mapDefaults.center;
+  INCIDENT_LOCATION = { ...INCIDENT_LOCATION, ...center };
+  ROUTE = ROUTE_OFFSETS.map((offset) => ({ latitude: center.latitude + offset.latitude, longitude: center.longitude + offset.longitude }));
+  ok('incidente y recorrido en la zona de la demo del servidor');
 
   const all = await call('GET', '/brigadists', 200, BrigadistList, { token: admin.token });
   const brigadist = all.items.find((b) => b.callSign === CALL_SIGN);

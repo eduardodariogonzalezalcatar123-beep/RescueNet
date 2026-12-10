@@ -22,5 +22,7 @@
       "@contracts/*": ["../../../shared/contracts/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Las pruebas corren en Node (node --test) y se comprueban con tsconfig.test.json.
+  "exclude": ["src/**/*.test.ts", "src/test-support"]
 }

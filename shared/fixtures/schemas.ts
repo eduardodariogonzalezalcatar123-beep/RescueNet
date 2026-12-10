@@ -13,6 +13,8 @@ import { Brigadist, BrigadistList } from '../contracts/personnel.ts';
 import { IncidentDetail, IncidentEventList, IncidentPage, OperationsSnapshot } from '../contracts/incidents.ts';
 import { CommandResult, WatchSnapshot } from '../contracts/dispatch.ts';
 import { RealtimeEvents } from '../contracts/realtime.ts';
+import { Directory } from '../contracts/reference.ts';
+import { SupportRequest, SupportRequestList } from '../contracts/support.ts';
 
 export const FIXTURE_SCHEMAS = {
   // REST
@@ -36,7 +38,11 @@ export const FIXTURE_SCHEMAS = {
   'operations-snapshot.admin': OperationsSnapshot,
   'operations-snapshot.display': OperationsSnapshot,
   'watch-snapshot.on-mission': WatchSnapshot,
-  // Socket.IO (E7). support.* se agregan en H7, cuando el servidor los produzca.
+  'support-request.pending': SupportRequest,
+  'support-request.resolved': SupportRequest,
+  'support-request-list.pending': SupportRequestList,
+  'directory': Directory,
+  // Socket.IO (E7).
   'rt.incident-registered': RealtimeEvents['incident.registered'],
   'rt.incident-changed.assigned': RealtimeEvents['incident.changed'],
   'rt.incident-changed.updated': RealtimeEvents['incident.changed'],
@@ -45,6 +51,8 @@ export const FIXTURE_SCHEMAS = {
   'rt.mission-assigned': RealtimeEvents['mission.assigned'],
   'rt.mission-changed': RealtimeEvents['mission.changed'],
   'rt.mission-ended': RealtimeEvents['mission.ended'],
+  'rt.support-requested': RealtimeEvents['support.requested'],
+  'rt.support-resolved': RealtimeEvents['support.resolved'],
 } as const satisfies Record<string, z.ZodType>;
 
 export type FixtureName = keyof typeof FIXTURE_SCHEMAS;

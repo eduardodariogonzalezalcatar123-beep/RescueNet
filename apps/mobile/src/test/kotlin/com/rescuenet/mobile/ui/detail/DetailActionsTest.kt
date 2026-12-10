@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -45,6 +46,78 @@ class DetailActionsTest {
 
     private fun body(path: String) = Json.parseToJsonElement(server.requestsTo(path).last().body).jsonObject
 
+    private val problemVersion = """{"type":"/problems/version-mismatch","title":"El incidente cambió desde que lo cargaste","status":409,"code":"VERSION_MISMATCH"}"""
+
+    @Test
+    fun editSendsOnlyWhatChangedWithTheShownVersion() = runBlocking {
+        server.reply("PATCH", "/incidents/$id", 200, fixture("incident-detail.registered"))
+        val vm = loaded()
+        vm.edit("  Simulación: humo visible en el segundo piso de un edificio de oficinas ", com.rescuenet.core.model.PriorityCode.CRITICAL)
+        val done = vm.state.await("guardado") { !it.busy && it.done == 1 }
+        assertNull(done.actionError)
+        assertEquals("""{"priorityCode":"CRITICAL","expectedVersion":1}""", server.requestsTo("/incidents/$id").last { it.method == "PATCH" }.body)
+
+        vm.edit("Simulación: humo y llamas", com.rescuenet.core.model.PriorityCode.HIGH)
+        vm.state.await("guardado 2") { !it.busy && it.done == 2 }
+        assertEquals("""{"description":"Simulación: humo y llamas","expectedVersion":1}""", server.requestsTo("/incidents/$id").last { it.method == "PATCH" }.body)
+    }
+
+    @Test
+    fun editRejectsEmptyOrUnchangedAndReportsAStaleVersion() = runBlocking {
+        val vm = loaded()
+        val detail = vm.state.value.detail!!
+        vm.edit("   ", detail.priorityCode)
+        assertEquals("La descripción no puede quedar vacía.", vm.state.value.actionError)
+        vm.edit(detail.description, detail.priorityCode)
+        assertEquals("No hay cambios que guardar.", vm.state.value.actionError)
+        assertTrue(server.requestsTo("/incidents/$id").none { it.method == "PATCH" })
+
+        server.reply("PATCH", "/incidents/$id", 409, problemVersion)
+        val loads = server.requestsTo("/incidents/$id").count { it.method == "GET" }
+        vm.edit("Simulación: otro texto", detail.priorityCode)
+        val failed = vm.state.await("conflicto") { !it.busy && it.actionError != null }
+        assertEquals("El incidente cambió desde que lo cargaste", failed.actionError)
+        assertEquals(0, failed.done)
+        vm.state.await("recargado con los datos vigentes") { server.requestsTo("/incidents/$id").count { r -> r.method == "GET" } > loads && !it.loading }
+        Unit
+    }
+
+    @Test
+    fun aNoteKeepsItsIdWhenRetriedAndGetsANewOneAfterSaving() = runBlocking {
+        server.reply("POST", "/incidents/$id/notes", 503, "")
+        val vm = loaded()
+        vm.addNote("   ")
+        assertEquals("Escribe la nota.", vm.state.value.actionError)
+        vm.addNote("Simulación: se solicitó ventilar el área")
+        vm.state.await("falló") { !it.busy && it.actionError != null }
+        server.reply("POST", "/incidents/$id/notes", 201, noteEvent())
+        vm.addNote("Simulación: se solicitó ventilar el área")
+        vm.state.await("guardada") { !it.busy && it.done == 1 }
+        val ids = server.requestsTo("/incidents/$id/notes").map { Json.parseToJsonElement(it.body).jsonObject["id"]!!.jsonPrimitive.content }
+        assertEquals("el reintento usa el mismo id (P-02)", 1, ids.distinct().size)
+        vm.addNote("Simulación: otra nota")
+        vm.state.await("guardada 2") { !it.busy && it.done == 2 }
+        assertEquals(2, server.requestsTo("/incidents/$id/notes").map { Json.parseToJsonElement(it.body).jsonObject["id"]!!.jsonPrimitive.content }.distinct().size)
+    }
+
+    @Test
+    fun resolvingASupportSendsTheNoteAndShowsItAttended() = runBlocking {
+        val supportId = "00000000-0000-4000-8000-000000000009"
+        server.reply("GET", "/incidents/$id", 200, fixture("incident-detail.closed"))
+        server.reply("POST", "/support-requests/$supportId/resolve", 200, fixture("support-request.resolved"))
+        val vm = loaded()
+        vm.resolveSupport(supportId, "  Simulación: se coordinó por radio ")
+        vm.state.await("atendida") { !it.busy && it.done == 1 }
+        assertEquals("""{"note":"Simulación: se coordinó por radio"}""", server.requestsTo("/support-requests/$supportId/resolve").single().body)
+        vm.resolveSupport(supportId, "   ")
+        vm.state.await("sin nota") { !it.busy && it.done == 2 }
+        assertEquals("{}", server.requestsTo("/support-requests/$supportId/resolve").last().body)
+    }
+
+    /** El NOTE_ADDED real de la bitácora de ejemplo: lo que responde POST /notes. */
+    private fun noteEvent(): String = (Json.parseToJsonElement(fixture("incident-events.closed")).jsonObject["items"] as JsonArray)
+        .last { it.jsonObject["eventType"]!!.jsonPrimitive.content == "NOTE_ADDED" }.toString()
+
     @Test
     fun buttonsFollowTheStage() {
         assertTrue(AdminActions.canAssign(Stage.REGISTERED) && AdminActions.canAssign(Stage.REJECTED))
@@ -53,6 +126,8 @@ class DetailActionsTest {
         assertFalse(AdminActions.canClose(Stage.ON_SITE))
         assertTrue(AdminActions.canCancel(Stage.EN_ROUTE))
         assertFalse(AdminActions.canCancel(Stage.CLOSED))
+        assertTrue(AdminActions.canEdit(Stage.ON_SITE))
+        assertFalse(AdminActions.canEdit(Stage.CANCELLED))
     }
 
     @Test

@@ -40,6 +40,10 @@ class FixturesTest {
         "operations-snapshot.admin" to OperationsSnapshot.serializer(),
         "operations-snapshot.display" to OperationsSnapshot.serializer(),
         "watch-snapshot.on-mission" to WatchSnapshot.serializer(),
+        "support-request.pending" to SupportRequest.serializer(),
+        "support-request.resolved" to SupportRequest.serializer(),
+        "support-request-list.pending" to SupportRequestList.serializer(),
+        "directory" to Directory.serializer(),
         "rt.incident-registered" to RealtimeEvent.INCIDENT_REGISTERED.serializer,
         "rt.incident-changed.assigned" to RealtimeEvent.INCIDENT_CHANGED.serializer,
         "rt.incident-changed.updated" to RealtimeEvent.INCIDENT_CHANGED.serializer,
@@ -48,6 +52,8 @@ class FixturesTest {
         "rt.mission-assigned" to RealtimeEvent.MISSION_ASSIGNED.serializer,
         "rt.mission-changed" to RealtimeEvent.MISSION_CHANGED.serializer,
         "rt.mission-ended" to RealtimeEvent.MISSION_ENDED.serializer,
+        "rt.support-requested" to RealtimeEvent.SUPPORT_REQUESTED.serializer,
+        "rt.support-resolved" to RealtimeEvent.SUPPORT_RESOLVED.serializer,
     )
 
     /**

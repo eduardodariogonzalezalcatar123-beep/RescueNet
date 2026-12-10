@@ -29,9 +29,27 @@ class OperationsViewModelTest {
     private val scope = testScope()
     private val session = StoredSession("http://192.168.1.83:3000", "token-guardado", "Coordinación (ejemplo)")
 
+    private val alerts = java.util.concurrent.CopyOnWriteArrayList<com.rescuenet.mobile.ui.alerts.PhoneAlert>()
+
     private fun viewModel() = OperationsViewModel(
         ServerAddress("192.168.1.83", 3000), session, RedirectingApis(server), { _, _ -> realtime }, scope = scope,
+        alerts = { alerts += it },
     )
+
+    @Test
+    fun alertsComeOnlyFromLiveEventsAndOnce() = runBlocking {
+        val vm = viewModel()
+        // La foto trae un incidente crítico: no es una alerta (E7 §4).
+        vm.state.await("en vivo") { it.status == SyncStatus.Live && it.loaded && it.labels.type("FIRE") != "FIRE" }
+        Thread.sleep(100)
+        assertTrue(alerts.isEmpty())
+        realtime.emit(RealtimeEvent.INCIDENT_CHANGED, fixture("rt.incident-changed.updated"))
+        realtime.emit(RealtimeEvent.SUPPORT_REQUESTED, fixture("rt.support-requested"))
+        realtime.emit(RealtimeEvent.INCIDENT_CHANGED, fixture("rt.incident-changed.updated")) // repetido
+        kotlinx.coroutines.withTimeout(5_000) { while (alerts.size < 2) kotlinx.coroutines.delay(10) }
+        Thread.sleep(100)
+        assertEquals(listOf("INC-000001 subió a crítico", "Apoyo solicitado: INC-000001"), alerts.map { it.title })
+    }
 
     @After
     fun tearDown() {

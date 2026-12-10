@@ -7,7 +7,7 @@ import { AuthService } from '../src/modules/auth/index.ts';
 import { createServices } from '../src/services.ts';
 import { hashPassword } from '../src/modules/auth/password.ts';
 import { PairingApproved, PairingCreated, PairingPending, Principal, SessionGrant } from '../../shared/contracts/auth.ts';
-import { Catalogs } from '../../shared/contracts/catalogs.ts';
+import { Catalogs, DEFAULT_MAP_DEFAULTS } from '../../shared/contracts/catalogs.ts';
 import { Problem } from '../../shared/contracts/problem.ts';
 import { createEmptyTestDatabase, skipWithoutDatabase } from './helpers/test-database.ts';
 import { startApp } from './helpers/http-app.ts';
@@ -289,6 +289,19 @@ describe('auth (PostgreSQL real)', { skip: skipWithoutDatabase }, () => {
       assert.equal(catalogs.stages.length, 9);
       assert.equal(catalogs.stages.filter((s) => !s.active).length, 2);
       assert.equal(catalogs.supportTypes.find((s) => s.code === 'STAFF')?.label, 'Refuerzo de personal');
+      assert.deepEqual(catalogs.mapDefaults, DEFAULT_MAP_DEFAULTS, 'sin zona configurada, la de omisión');
+    });
+
+    it('entregan la zona de la demo configurada (H7-A)', async () => {
+      // Monterrey: una ciudad cualquiera, solo para la prueba.
+      const area = { center: { latitude: 25.6866, longitude: -100.3161 }, zoom: 15 };
+      const configured = await startApp({ ...services, mapDefaults: area });
+      try {
+        const response = await configured.request('GET', '/catalogs', { token: await loginAdmin() });
+        assert.deepEqual(Catalogs.parse(response.body).mapDefaults, area);
+      } finally {
+        await configured.close();
+      }
     });
   });
 });

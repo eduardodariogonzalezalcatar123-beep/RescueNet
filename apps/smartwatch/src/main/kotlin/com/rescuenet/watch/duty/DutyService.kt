@@ -78,6 +78,7 @@ class DutyService : Service() {
             realtime = RealtimeClient(container.serverUrl, token = session.token),
             location = FusedLocationSource(this),
             onNewMission = ::alertNewMission,
+            onBecameCritical = ::alertCritical,
             onSessionLost = ::onSessionLost,
             onAlertWithdrawn = { getSystemService(NotificationManager::class.java).cancel(MISSION_ID) },
             log = { Log.i(TAG, it) },
@@ -183,6 +184,14 @@ class DutyService : Service() {
         )
     }
 
+    /** Vibración breve, sin notificación: la pantalla de misión ya muestra "Prioridad crítica". */
+    private fun alertCritical(mission: WatchMission) {
+        getSystemService(VibratorManager::class.java).vibrate(
+            CombinedVibration.createParallel(VibrationEffect.createWaveform(CRITICAL_PATTERN, -1)),
+            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
+        )
+    }
+
     companion object {
         const val TAG = "RescueNetDuty"
         private const val ONGOING_CHANNEL = "duty"
@@ -193,6 +202,9 @@ class DutyService : Service() {
 
         /** Tres pulsos largos: distinto de una notificación normal (H5-C). */
         private val MISSION_PATTERN = longArrayOf(0, 500, 250, 500, 250, 500)
+
+        /** Dos pulsos cortos: más breve que el de misión nueva (E7 §4). */
+        private val CRITICAL_PATTERN = longArrayOf(0, 200, 150, 200)
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, DutyService::class.java))

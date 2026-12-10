@@ -18,6 +18,8 @@ import com.rescuenet.core.sync.SyncView
 import com.rescuenet.core.sync.operations
 import com.rescuenet.mobile.data.ServerAddress
 import com.rescuenet.mobile.ui.ApiFactory
+import com.rescuenet.mobile.ui.alerts.AlertSink
+import com.rescuenet.mobile.ui.alerts.PhoneAlerts
 import com.rescuenet.mobile.ui.common.CatalogLabels
 import com.rescuenet.mobile.ui.common.describe
 import com.rescuenet.mobile.ui.mainScope
@@ -78,19 +80,22 @@ class OperationsViewModel(
     apis: ApiFactory,
     realtimeFactory: RealtimeFactory,
     log: (String) -> Unit = {},
+    /** Dónde se publican las alertas derivadas de los eventos en vivo (E7 §4, H7-C). */
+    alerts: AlertSink = AlertSink {},
     scope: CoroutineScope = mainScope(),
 ) : ViewModel(scope) {
 
     private val scope = scope
     val api = apis.create(server.url) { session.token }
     private val realtime = realtimeFactory.create(server.url, session.token).also { addCloseable(it) }
-    private val sync = OperationsSync(scope, realtime.state, realtime.messages(), api::operationsSnapshot, log = log)
+    private val catalogs = MutableStateFlow<Catalogs?>(null)
+    private val phoneAlerts = PhoneAlerts(labels = { CatalogLabels(catalogs.value) }, sink = alerts)
+    private val sync = OperationsSync(scope, realtime.state, realtime.messages(), api::operationsSnapshot, log = log, onEvent = phoneAlerts::onEvent)
 
     /** Hora del servidor para los cronómetros (ADR-011). */
     val clock: ServerClock get() = sync.clock
     val view: StateFlow<SyncView<OperationsState>> get() = sync.view
 
-    private val catalogs = MutableStateFlow<Catalogs?>(null)
     private val filters = MutableStateFlow(ListFilters())
     private val history = MutableStateFlow(HistoryState())
 

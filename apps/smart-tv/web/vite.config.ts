@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [react()],
   // El backend servirá la compilación en /tv (ADR-009).
   base: '/tv/',
+  // MapLibre trae su propio worker: el preempaquetado de Vite lo rompe (VT-04).
+  optimizeDeps: { exclude: ['maplibre-gl'] },
   resolve: {
     alias: { '@contracts': contractsDir },
   },

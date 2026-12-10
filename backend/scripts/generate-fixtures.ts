@@ -169,6 +169,29 @@ async function main(): Promise<void> {
 
     // D4 y D5: avance, nota y cierre (CU-08).
     for (const target of ['EN_ROUTE', 'ON_SITE', 'CONTROLLED']) expectStatus(await stage(watch, { target }), 200, target);
+
+    // Apoyo (CU-15, CU-09) y directorio (CU-20), en H7.2. Simulación: no se contacta a nadie.
+    const support = expectStatus(
+      await app.request('POST', `/incidents/${incidentId}/support-requests`, { token: watch, body: { supportType: 'MEDICAL' } }),
+      201,
+      'apoyo',
+    ) as { id: string };
+    keep('support-request.pending', support);
+    keep('rt.support-requested', (await adminSocket.waitFor('support.requested')).payload);
+    keep('support-request-list.pending', expectStatus(await app.request('GET', '/support-requests', { token: admin }), 200, 'apoyos'));
+    keep(
+      'support-request.resolved',
+      expectStatus(
+        await app.request('POST', `/support-requests/${support.id}/resolve`, {
+          token: admin,
+          body: { note: 'Simulación: se coordinó por radio' },
+        }),
+        200,
+        'atender apoyo',
+      ),
+    );
+    keep('rt.support-resolved', (await adminSocket.waitFor('support.resolved')).payload);
+    keep('directory', expectStatus(await app.request('GET', '/reference/directory', { token: admin }), 200, 'directorio'));
     expectStatus(
       await app.request('POST', `/incidents/${incidentId}/notes`, {
         token: admin,

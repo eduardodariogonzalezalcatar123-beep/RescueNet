@@ -77,8 +77,10 @@ class EventDescriptionsTest {
         assertEquals("Editado: prioridad ${labels.priority(PriorityCode.HIGH)} → ${labels.priority(PriorityCode.CRITICAL)}", lines[2])
         assertEquals("Misión aceptada", lines[3])
         assertEquals("${labels.stage(Stage.ACCEPTED)} → ${labels.stage(Stage.EN_ROUTE)}", lines[4])
-        assertEquals("Nota: Simulación: se solicitó ventilar el área", lines[7])
-        assertEquals("Incidente cerrado: Simulación: sin lesionados", lines[8])
+        assertEquals("Solicitó apoyo: ${labels.supportType("MEDICAL")}", lines[7])
+        assertEquals("Apoyo atendido: Simulación: se coordinó por radio", lines[8])
+        assertEquals("Nota: Simulación: se solicitó ventilar el área", lines[9])
+        assertEquals("Incidente cerrado: Simulación: sin lesionados", lines[10])
     }
 
     @Test

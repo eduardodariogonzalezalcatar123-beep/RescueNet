@@ -3,14 +3,11 @@
 import type { Queryable } from '../../platform/db.ts';
 import type { BrigadistRef } from '../../../../shared/contracts/auth.ts';
 import type { Availability, Brigadist } from '../../../../shared/contracts/personnel.ts';
+import { OFFLINE_AFTER_SECONDS } from '../../../../shared/contracts/personnel.ts';
 import type { LocationSource } from '../../../../shared/contracts/location.ts';
 
-/**
- * Segundos sin ubicación tras los que un brigadista se muestra "sin conexión" (E1 §5).
- * 150 s: dos veces y media el envío del reloj estando disponible (60 s), para que un
- * punto perdido no lo marque desconectado (H5.6; antes 60 s, aprobado en H2.3).
- */
-export const OFFLINE_AFTER_SECONDS = 150;
+// El umbral "sin conexión" vive en los contratos: lo usan el servidor y la TV (H6-D).
+export { OFFLINE_AFTER_SECONDS };
 
 /** Quién mira: la TV no recibe `displayName` de los brigadistas (R-05, RNF-09). */
 export interface Audience {

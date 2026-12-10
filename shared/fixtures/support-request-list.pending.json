@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "incidentFolio": "INC-000001",
+      "brigadist": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "callSign": "B-01",
+        "displayName": "Brigadista B-01"
+      },
+      "supportType": "MEDICAL",
+      "status": "PENDING",
+      "location": {
+        "latitude": 19.4361,
+        "longitude": -99.1402
+      },
+      "createdAt": "2026-12-09T12:00:23.000Z",
+      "resolvedAt": null,
+      "resolutionNote": null
+    }
+  ]
+}

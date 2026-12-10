@@ -607,6 +607,10 @@ paths:
       description: |
         Solo el BRIGADIST con la asignación activa, en etapas ACCEPTED…CONTROLLED.
         Si ya hay una solicitud `PENDING` del mismo tipo, responde 200 con ella (P-05).
+        Se guarda con la última ubicación conocida del brigadista y sube la versión del
+        incidente (cambia `pendingSupportCount`, ADR-010).
+        409 `NOT_ASSIGNED_TO_YOU` si no tiene la asignación activa; 409 `INVALID_TRANSITION`,
+        con el incidente en `current`, si la etapa no está entre ACCEPTED y CONTROLLED (H7.2).
         **Simulación:** no se contacta ningún servicio real.
       requestBody:
         required: true
@@ -668,7 +672,7 @@ paths:
     post:
       tags: [support]
       summary: Marcar solicitud como atendida (CU-09)
-      description: Solo ADMIN. Si ya estaba `RESOLVED`, 200 sin cambios.
+      description: Solo ADMIN. Si ya estaba `RESOLVED`, 200 sin cambios. Al atenderla sube la versión del incidente.
       requestBody:
         required: false
         content:
@@ -908,7 +912,7 @@ components:
         label: { type: string, description: Etiqueta en español }
     Catalogs:
       type: object
-      required: [incidentTypes, priorityLevels, stages, rejectionReasons, supportTypes]
+      required: [incidentTypes, priorityLevels, stages, rejectionReasons, supportTypes, mapDefaults]
       properties:
         incidentTypes:
           type: array
@@ -944,6 +948,15 @@ components:
         supportTypes:
           type: array
           items: { $ref: "#/components/schemas/CatalogItem" }
+        mapDefaults:
+          description: |
+            Zona de la demo (H7-A, aprobado 2026-12-10): dónde abren los mapas del teléfono y de la TV
+            sin otra referencia. La fija el servidor con RESCUENET_DEMO_AREA; por omisión, el Centro de la CDMX.
+          type: object
+          required: [center, zoom]
+          properties:
+            center: { $ref: "#/components/schemas/GeoPoint" }
+            zoom: { type: number, minimum: 1, maximum: 19 }
 
     # ── ubicación ──
     GeoPoint:

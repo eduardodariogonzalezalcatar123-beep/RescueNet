@@ -1,6 +1,9 @@
 package com.rescuenet.mobile.ui.home
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,9 +19,12 @@ import com.rescuenet.core.sync.operations
 import com.rescuenet.mobile.ui.create.CreateIncidentScreen
 import com.rescuenet.mobile.ui.create.CreateIncidentViewModel
 import com.rescuenet.mobile.ui.detail.IncidentDetailScreen
+import com.rescuenet.mobile.ui.directory.DirectoryScreen
+import com.rescuenet.mobile.ui.directory.DirectoryViewModel
 import com.rescuenet.mobile.ui.detail.IncidentDetailViewModel
 import com.rescuenet.mobile.ui.pairing.PairingScreen
 import com.rescuenet.mobile.ui.pairing.PairingViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /** Pantallas dentro de la sesión. Se guarda como texto para sobrevivir a la rotación. */
@@ -26,6 +32,7 @@ private object Routes {
     const val LIST = "list"
     const val CREATE = "create"
     const val PAIRING = "pairing"
+    const val DIRECTORY = "directory"
     const val DETAIL = "detail/"
 }
 
@@ -34,6 +41,8 @@ private object Routes {
 fun HomeScreen(
     operations: OperationsViewModel,
     session: StoredSession,
+    /** Incidente de una alerta tocada (H7-C); se abre y se vacía. */
+    openIncident: MutableStateFlow<String?>,
     onLogout: () -> Unit,
     onSessionLost: () -> Unit,
 ) {
@@ -45,6 +54,18 @@ fun HomeScreen(
     // Cada visita al alta crea un formulario nuevo (con su propio id, D-01).
     var createVisit by rememberSaveable { mutableStateOf(0) }
     BackHandler(enabled = route != Routes.LIST) { route = Routes.LIST }
+
+    // H7-C: el permiso de notificaciones se pide al entrar; si se niega, la lista en vivo sigue igual.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
+    val toOpen by openIncident.collectAsStateWithLifecycle()
+    LaunchedEffect(toOpen) {
+        toOpen?.let {
+            route = Routes.DETAIL + it
+            openIncident.value = null
+        }
+    }
 
     when {
         route == Routes.CREATE -> {
@@ -60,6 +81,13 @@ fun HomeScreen(
                 factory = viewModelFactory { initializer { PairingViewModel(operations.api) } },
             )
             PairingScreen(pairing, onBack = { route = Routes.LIST })
+        }
+        route == Routes.DIRECTORY -> {
+            val directory: DirectoryViewModel = viewModel(
+                key = "directory",
+                factory = viewModelFactory { initializer { DirectoryViewModel(operations.api) } },
+            )
+            DirectoryScreen(directory, onBack = { route = Routes.LIST })
         }
         route.startsWith(Routes.DETAIL) -> {
             val incidentId = route.removePrefix(Routes.DETAIL)
@@ -82,6 +110,7 @@ fun HomeScreen(
                 route = Routes.CREATE
             },
             onPairing = { route = Routes.PAIRING },
+            onDirectory = { route = Routes.DIRECTORY },
             onLogout = onLogout,
         )
     }

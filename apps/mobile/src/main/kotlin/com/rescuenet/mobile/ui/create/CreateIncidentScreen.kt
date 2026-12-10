@@ -41,9 +41,6 @@ import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.mobile.ui.common.CatalogLabels
 import com.rescuenet.mobile.ui.common.SimulationBanner
 
-/** Centro inicial del mapa: la zona de la demo (los ejemplos usan el Zócalo, CDMX). */
-val DEMO_MAP_CENTER = MapPoint(19.4326, -99.1332)
-
 /** Nuevo incidente (CU-02): mapa arriba (fijo) y formulario debajo (se desplaza). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,9 +58,11 @@ fun CreateIncidentScreen(viewModel: CreateIncidentViewModel, labels: CatalogLabe
             }
             // El mapa queda fuera de la zona que se desplaza: así sus gestos no chocan con el desplazamiento.
             val location = state.location
+            // Sin punto elegido, la zona de la demo que fija el servidor (H7-A).
+            val area = labels.mapDefaults
             RescueNetMap(
-                center = location?.let { MapPoint(it.latitude, it.longitude) } ?: DEMO_MAP_CENTER,
-                zoom = 15.0,
+                center = location?.let { MapPoint(it.latitude, it.longitude) } ?: MapPoint(area.center.latitude, area.center.longitude),
+                zoom = if (location != null) 15.0 else area.zoom,
                 markers = listOfNotNull(
                     location?.let { MapMarker("nuevo", MapPoint(it.latitude, it.longitude), state.priority?.let(labels::colorHex) ?: "#1565C0") },
                 ),

@@ -8,6 +8,7 @@ import com.rescuenet.core.model.RescueNetJson
 import com.rescuenet.core.model.RtMissionEndReason
 import com.rescuenet.core.model.RtPayload
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.model.SupportStatus
 import com.rescuenet.core.model.WatchSnapshot
 import com.rescuenet.core.network.ApiResult
 import com.rescuenet.core.network.ConnectionState
@@ -42,6 +43,27 @@ class MissionStateTest {
         val stale = Samples.missionChanged.copy(mission = Samples.missionChanged.mission.copy(version = 3, stage = Stage.ASSIGNED))
         assertSame(accepted, accepted.apply(stale))
         assertSame(accepted, accepted.apply(Samples.missionChanged))
+    }
+
+    @Test
+    fun supportRequestsAreAddedUpdatedAndNeverGoBackToPending() {
+        val pending = Samples.supportPending
+        val withSupport = onMission.withSupportRequest(pending)
+        assertEquals(listOf(pending), withSupport.mission!!.supportRequests)
+        assertEquals("no cambia la versión", onMission.mission!!.version, withSupport.mission!!.version)
+        assertSame(withSupport, withSupport.withSupportRequest(pending))
+
+        // support.resolved (evento del reloj solicitante) la marca atendida.
+        val resolved = withSupport.apply(Samples.supportResolved)
+        assertEquals(SupportStatus.RESOLVED, resolved.mission!!.supportRequests!!.single().status)
+        // Un support.requested viejo que llega tarde no la regresa a pendiente.
+        assertSame(resolved, resolved.withSupportRequest(pending))
+        // De otro incidente, o sin misión: se ignora.
+        assertSame(withSupport, withSupport.withSupportRequest(pending.copy(id = "otra", incidentId = "otro-incidente")))
+        assertSame(idle, idle.withSupportRequest(pending))
+        // El mission.changed siguiente (versión mayor) trae la lista completa y la reemplaza.
+        val next = Samples.missionChanged.mission.copy(version = 9, supportRequests = emptyList())
+        assertEquals(emptyList<Any>(), resolved.apply(Samples.missionChanged.copy(mission = next)).mission!!.supportRequests)
     }
 
     @Test

@@ -1,0 +1,11 @@
+{
+  // Pruebas de la TV web: corren en Node con node --test (H6-C), no en el navegador.
+  // Tipos de Node: @types/node, dependencia de desarrollo de la TV web.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "lib": ["es2022", "dom", "dom.iterable"]
+  },
+  "include": ["src"],
+  "exclude": []
+}

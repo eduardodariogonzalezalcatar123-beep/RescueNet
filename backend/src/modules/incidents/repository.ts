@@ -281,6 +281,17 @@ export async function incidentExists(db: Queryable, incidentId: string): Promise
   return rowCount === 1;
 }
 
+/**
+ * Sube la versión sin cambiar la etapa: un cambio que altera el resumen del incidente,
+ * como `pendingSupportCount` (ADR-010: la versión sube en cada cambio). Devuelve la nueva.
+ */
+export async function bumpIncidentVersion(db: Queryable, incidentId: string): Promise<number> {
+  const { rows } = await db.query<{ version: number }>('UPDATE incidents SET version = version + 1 WHERE id = $1 RETURNING version', [
+    incidentId,
+  ]);
+  return rows[0]!.version;
+}
+
 /** Cambia la etapa (siempre con el incidente ya bloqueado). Devuelve la versión nueva. */
 export async function setIncidentStage(db: Queryable, incidentId: string, stage: Stage): Promise<number> {
   const { rows } = await db.query<{ version: number }>(

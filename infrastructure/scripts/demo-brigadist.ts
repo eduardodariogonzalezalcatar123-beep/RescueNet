@@ -16,7 +16,10 @@
 // Uso:  npm run demo:brigadist
 // Variables (en el entorno):
 //   DEMO_SERVER_URL         por omisión http://127.0.0.1:3000
-//   DEMO_BRIGADIST_MODE     accept (por omisión) o reject: rechaza cada misión ("Demasiado lejos")
+//   DEMO_BRIGADIST_MODE     accept (por omisión); reject: rechaza cada misión ("Demasiado lejos");
+//                           support: como accept, pero en el sitio pide apoyo y espera a que la
+//                           coordinación lo atienda antes de marcar Controlado (H7-G)
+//   DEMO_SUPPORT_TYPE       tipo de apoyo del modo support, por omisión MEDICAL
 //   DEMO_STEP_DELAY_MS      pausa antes de cada paso del brigadista, por omisión 4000
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { z } from 'zod';
@@ -24,13 +27,16 @@ import { io } from 'socket.io-client';
 import { PairingCreated, PairingPending, SessionGrant } from '../../shared/contracts/auth.ts';
 import { CommandResult, WatchSnapshot } from '../../shared/contracts/dispatch.ts';
 import type { WatchMission } from '../../shared/contracts/dispatch.ts';
+import { Catalogs } from '../../shared/contracts/catalogs.ts';
 import { Brigadist } from '../../shared/contracts/personnel.ts';
+import { SupportRequest } from '../../shared/contracts/support.ts';
 import { RealtimeEvents } from '../../shared/contracts/realtime.ts';
 import type { RealtimeEventName } from '../../shared/contracts/realtime.ts';
 
 const SERVER = (process.env.DEMO_SERVER_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
 const API = `${SERVER}/api/v1`;
 const MODE = process.env.DEMO_BRIGADIST_MODE ?? 'accept';
+const SUPPORT_TYPE = process.env.DEMO_SUPPORT_TYPE ?? 'MEDICAL';
 const STEP_DELAY_MS = Number(process.env.DEMO_STEP_DELAY_MS ?? 4000);
 /** Cada cuánto se envía la ubicación (el servidor considera "en línea" una ubicación reciente, E1 §5). */
 const LOCATION_EVERY_MS = 10_000;
@@ -38,11 +44,11 @@ const LOCATION_EVERY_MS = 10_000;
 const LOCATION_MIN_INTERVAL_MS = 5_100;
 /** El reloj consulta el emparejamiento cada ~3 s (openapi: /pairing/{id}/claim). */
 const CLAIM_EVERY_MS = 3000;
-/** Punto de partida ficticio, a unos cientos de metros del Zócalo (CDMX). */
-const START = { latitude: 19.4372, longitude: -99.1405 };
+/** Punto de partida ficticio: unos 900 m al noroeste del centro de la zona de la demo (H7-A). */
+const START_OFFSET = { latitude: 0.0046, longitude: -0.0073 };
 
-if (MODE !== 'accept' && MODE !== 'reject') {
-  console.error('DEMO_BRIGADIST_MODE debe ser accept o reject');
+if (MODE !== 'accept' && MODE !== 'reject' && MODE !== 'support') {
+  console.error('DEMO_BRIGADIST_MODE debe ser accept, reject o support');
   process.exit(2);
 }
 
@@ -132,7 +138,7 @@ async function pair(): Promise<string> {
 
 // ── 2. Ubicación simulada ───────────────────────────────────────────────────
 
-let position = { ...START };
+let position = { latitude: 0, longitude: 0 };
 let lastLocationAt = 0;
 let locationQueue: Promise<void> = Promise.resolve();
 
@@ -193,6 +199,18 @@ async function act(mission: WatchMission): Promise<boolean> {
       await stage(mission, { target: 'ON_SITE' });
       return true;
     case 'ON_SITE':
+      if (MODE === 'support') {
+        const requests = mission.supportRequests ?? [];
+        if (requests.length === 0) {
+          const request = await call<SupportRequest>('POST', `/incidents/${mission.incidentId}/support-requests`, { 201: SupportRequest, 200: SupportRequest }, { supportType: SUPPORT_TYPE });
+          log(`${mission.folio}: apoyo ${request.data.supportType} solicitado (simulación: no se contacta a nadie)`);
+          return true;
+        }
+        if (requests.some((request) => request.status === 'PENDING')) {
+          log(`${mission.folio}: esperando que la coordinación atienda el apoyo`);
+          return false;
+        }
+      }
       await stage(mission, { target: 'CONTROLLED' });
       return true;
     case 'CONTROLLED':
@@ -247,6 +265,10 @@ async function sync(): Promise<void> {
 async function main(): Promise<void> {
   console.log(`Brigadista simulado contra ${SERVER} (modo ${MODE}). Ctrl+C para salir.`);
   token = await pair();
+  const catalogs = await call<Catalogs>('GET', '/catalogs', { 200: Catalogs });
+  const center = catalogs.data.mapDefaults.center;
+  position = { latitude: center.latitude + START_OFFSET.latitude, longitude: center.longitude + START_OFFSET.longitude };
+  log('punto de partida: cerca del centro de la zona de la demo del servidor');
 
   const me = await call<WatchSnapshot>('GET', '/me/mission', { 200: WatchSnapshot });
   if (me.data.brigadist.availability === 'OFF_DUTY') {
@@ -287,7 +309,8 @@ async function main(): Promise<void> {
       const text = { CLOSED: 'cerrada', CANCELLED: 'cancelada', REJECTED: 'rechazada' }[ended.reason] ?? ended.reason;
       log(`${ended.folio}: misión ${text}`);
     }
-    if (event.startsWith('mission.')) void sync();
+    // El modo support espera a que atiendan su solicitud: support.resolved también despierta.
+    if (event.startsWith('mission.') || event === 'support.resolved') void sync();
   });
 
   let stopping = false;

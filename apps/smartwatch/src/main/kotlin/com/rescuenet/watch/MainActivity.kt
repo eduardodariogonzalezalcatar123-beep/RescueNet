@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
                                         api = container.apis.create { token },
                                         liveView = container.duty.live,
                                         applyResult = { container.duty.applyCommandResult(it) },
+                                        applySupport = { container.duty.applySupportRequest(it) },
                                         dismissEnded = { container.duty.dismissLastEnded() },
                                         onSessionLost = app::onSessionLost,
                                         loadCatalogs = { container.catalogs(token) },

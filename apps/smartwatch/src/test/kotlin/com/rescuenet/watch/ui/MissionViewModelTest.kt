@@ -8,6 +8,8 @@ import com.rescuenet.core.model.RescueNetJson
 import com.rescuenet.core.model.RtMissionEndReason
 import com.rescuenet.core.model.RtMissionEnded
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.model.SupportRequest
+import com.rescuenet.core.model.SupportType
 import com.rescuenet.core.model.WatchSnapshot
 import com.rescuenet.core.network.RescueNetApi
 import com.rescuenet.core.sync.MissionState
@@ -34,6 +36,7 @@ class MissionViewModelTest {
     private val incidentId = snapshot.mission!!.incidentId
     private val live = MutableStateFlow<SyncView<MissionState>?>(null)
     private val applied = CopyOnWriteArrayList<CommandResult>()
+    private val supports = CopyOnWriteArrayList<SupportRequest>()
     private var dismissed = 0
 
     @After
@@ -50,6 +53,7 @@ class MissionViewModelTest {
         api = RescueNetApi(server.url) { "token-del-reloj" },
         liveView = live,
         applyResult = { applied += it },
+        applySupport = { supports += it },
         dismissEnded = { dismissed++ },
         onSessionLost = {},
         loadCatalogs = { RescueNetJson.decodeFromString(Catalogs.serializer(), fixture("catalogs")) },
@@ -70,6 +74,56 @@ class MissionViewModelTest {
         vm.state.await("respuesta aplicada") { !it.busy && applied.isNotEmpty() }
         assertEquals(listOf("""{"target":"ACCEPTED"}"""), stageBodies())
         assertEquals("Bearer token-del-reloj", server.requestsTo("/incidents/$incidentId/stage").single().authorization)
+    }
+
+    @Test
+    fun supportTakesTwoTapsAndShowsItsStatus() = runBlocking {
+        server.reply("POST", "/incidents/[^/]+/support-requests", 201 to fixture("support-request.pending"))
+        showStage(Stage.ON_SITE)
+        val vm = viewModel()
+        vm.state.await("en sitio") { it.panel is MissionPanel.InProgress && it.labels.support(SupportType.MEDICAL) != "MEDICAL" }
+        vm.startSupport() // toque 1
+        vm.state.await("tipos") { it.panel is MissionPanel.ChoosingSupport }
+        vm.cancelSupport()
+        vm.state.await("de vuelta") { it.panel is MissionPanel.InProgress }
+        vm.startSupport()
+        vm.requestSupport(SupportType.MEDICAL) // toque 2: se envía sin otra confirmación
+        val done = vm.state.await("solicitado") { !it.busy && it.notice != null }
+        assertTrue(done.panel is MissionPanel.InProgress)
+        assertEquals("Apoyo solicitado: Médico", done.notice)
+        assertEquals(listOf("""{"supportType":"MEDICAL"}"""), server.requestsTo("/incidents/$incidentId/support-requests").map { it.body })
+        assertEquals(SupportType.MEDICAL, supports.single().supportType)
+    }
+
+    @Test
+    fun aRepeatedSupportSaysItWasAlreadyRequested() = runBlocking {
+        server.reply("POST", "/incidents/[^/]+/support-requests", 200 to fixture("support-request.pending"))
+        showStage(Stage.CONTROLLED)
+        val vm = viewModel()
+        vm.state.await("controlado") { it.panel is MissionPanel.AwaitingClose && it.labels.support(SupportType.MEDICAL) != "MEDICAL" }
+        vm.startSupport()
+        vm.requestSupport(SupportType.MEDICAL)
+        assertEquals("Ya habías pedido apoyo: Médico", vm.state.await("respuesta") { it.notice != null }.notice)
+    }
+
+    @Test
+    fun supportIsNotOfferedBeforeAcceptingAndFailuresAreShown() = runBlocking {
+        showStage(Stage.ASSIGNED)
+        val vm = viewModel()
+        vm.state.await("misión nueva") { it.panel is MissionPanel.Incoming }
+        vm.startSupport()
+        Thread.sleep(100)
+        assertTrue("sin aceptar no se pide apoyo", vm.state.value.panel is MissionPanel.Incoming)
+
+        server.reply("POST", "/incidents/[^/]+/support-requests", 409 to fixture("problem.invalid-transition"))
+        showStage(Stage.EN_ROUTE)
+        vm.state.await("en camino") { it.panel is MissionPanel.InProgress }
+        vm.startSupport()
+        vm.requestSupport(SupportType.FIRE)
+        val failed = vm.state.await("error") { it.error != null }
+        assertEquals("La misión cambió en el servidor.", failed.error)
+        assertTrue(failed.panel is MissionPanel.InProgress)
+        assertTrue(supports.isEmpty())
     }
 
     @Test

@@ -65,6 +65,7 @@ fun IncidentListScreen(
     onOpen: (String) -> Unit,
     onCreate: () -> Unit,
     onPairing: () -> Unit,
+    onDirectory: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,6 +82,7 @@ fun IncidentListScreen(
                         Text(session.displayName, style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = onPairing) { Text("Vincular") }
+                    TextButton(onClick = onDirectory) { Text("Directorio") }
                     TextButton(onClick = { confirmLogout = true }) { Text("Salir") }
                 }
                 ConnectionIndicator(state.status)
@@ -185,6 +187,14 @@ private fun IncidentRow(incident: IncidentSummary, labels: CatalogLabels, now: I
                     style = MaterialTheme.typography.bodySmall,
                     color = if (incident.stage == Stage.REJECTED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (incident.pendingSupportCount > 0) {
+                    Text(
+                        if (incident.pendingSupportCount == 1) "Apoyo pendiente" else "${incident.pendingSupportCount} apoyos pendientes",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 incident.location.reference?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }

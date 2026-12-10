@@ -1,6 +1,6 @@
 # ADR-009 — Smart TV: interfaz React servida por el backend, mostrada en un contenedor WebView de Android TV
 
-**Estado:** Aceptado (2026-12-09) (revisado 2026-12-09: la TV de la demo es el **emulador de Android TV de Android Studio**)
+**Estado:** Aceptado (2026-12-09) (revisado 2026-12-09: la TV de la demo es el **emulador de Android TV de Android Studio**; revisado 2026-12-09 en H6, ver la nota al final)
 
 ## Contexto
 
@@ -55,3 +55,8 @@ app contenedora no hace falta.
 ## Fuentes
 
 1. Stack Overflow (archivo), *Google TV emulator without Chrome browser*: https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/8209387/google-tv-emulator-without-chrome-browser
+
+## Revisión (H6, 2026-12-09)
+
+- **URL del servidor (H6-H):** la app contenedora **no** tiene pantalla para editar la URL. Se fija al compilar, como en el reloj (H5-A): `-Prescuenet.tvServerUrl`, por omisión `http://10.0.2.2:3000`, con una *Network Security Config* que solo permite ese host sin cifrar. Escribir una URL con el control remoto es incómodo, y para la demo en 4 máquinas basta compilar con la IP de M1.
+- **Decisión 2 implementada (H6.1):** el backend sirve la compilación en `/tv`, y la imagen de Docker la compila en una etapa previa (`docs/fase2/H6-tv.md`).

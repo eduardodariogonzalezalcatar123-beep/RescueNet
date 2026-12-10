@@ -36,7 +36,7 @@ class IncidentDetailViewModelTest {
     fun loadsDetailTimingsAndEventLog() = runBlocking {
         val loaded = viewModel().state.await("cargado") { it.detail != null && !it.loading }
         assertEquals(Stage.CLOSED, loaded.detail!!.stage)
-        assertEquals(9, loaded.events.size)
+        assertEquals(11, loaded.events.size)
         assertTrue(loaded.detail!!.timings.totalSeconds != null)
     }
 
@@ -46,11 +46,11 @@ class IncidentDetailViewModelTest {
         vm.state.await("cargado") { it.detail != null && !it.loading }
         assertEquals(1, server.requestsTo("/incidents/$id").size)
 
-        liveVersion.value = 8 // la misma versión que ya se muestra
+        liveVersion.value = 10 // la misma versión que ya se muestra
         Thread.sleep(200)
         assertEquals(1, server.requestsTo("/incidents/$id").size)
 
-        liveVersion.value = 9 // un cambio posterior
+        liveVersion.value = 11 // un cambio posterior
         vm.state.await("recargado") { server.requestsTo("/incidents/$id").size == 2 && !it.loading }
         Unit
     }

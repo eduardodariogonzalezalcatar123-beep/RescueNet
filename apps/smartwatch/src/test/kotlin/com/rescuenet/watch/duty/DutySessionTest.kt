@@ -33,6 +33,7 @@ class DutySessionTest {
     private val realtime = FakeRealtime()
     private val location = FakeLocation()
     private val alerts = CopyOnWriteArrayList<WatchMission>()
+    private val criticals = CopyOnWriteArrayList<WatchMission>()
     @Volatile private var lost = false
     @Volatile private var withdrawn = 0
 
@@ -46,6 +47,7 @@ class DutySessionTest {
         location = location,
         onNewMission = { alerts += it },
         onSessionLost = { lost = true },
+        onBecameCritical = { criticals += it },
         onAlertWithdrawn = { withdrawn++ },
         intervals = intervals,
     )
@@ -100,6 +102,47 @@ class DutySessionTest {
         assertEquals("Bearer token-del-reloj", server.requestsTo("/me/location").last().authorization)
     }
 
+    /** La misión del ejemplo (alta, versión 2) con otra prioridad y versión. */
+    private fun missionChange(priority: String, version: Int) = fixture("rt.mission-changed")
+        .replace("\"change\": \"ACCEPTED\"", "\"change\": \"UPDATED\"")
+        .replace("\"priorityCode\": \"CRITICAL\"", "\"priorityCode\": \"$priority\"")
+        .replace("\"version\": 4", "\"version\": $version")
+
+    @Test
+    fun vibratesOnceWhenTheMissionBecomesCritical() = runBlocking {
+        server.reply("GET", "/me/mission", 200 to snapshot())
+        server.reply("POST", "/me/location", 204 to "")
+        duty.start()
+        duty.view.await("en vivo") { it.data != null }
+        realtime.emit(RealtimeEvent.MISSION_ASSIGNED, fixture("rt.mission-assigned")) // prioridad alta
+        duty.view.await("asignada") { it.data?.mission != null }
+        assertTrue("una misión nueva no es una subida", criticals.isEmpty())
+
+        realtime.emit(RealtimeEvent.MISSION_CHANGED, missionChange("CRITICAL", 3))
+        duty.view.await("crítica") { it.data?.mission?.priorityCode?.name == "CRITICAL" }
+        withTimeout(5_000) { while (criticals.isEmpty()) delay(10) }
+
+        // Otro cambio que la mantiene crítica (aceptar): no vuelve a vibrar.
+        realtime.emit(RealtimeEvent.MISSION_CHANGED, missionChange("CRITICAL", 4).replace("\"change\": \"UPDATED\"", "\"change\": \"ACCEPTED\""))
+        duty.view.await("versión 4") { it.data?.mission?.version == 4 }
+        delay(100)
+        assertEquals(1, criticals.size)
+        assertEquals("CRITICAL", criticals.single().priorityCode.name)
+    }
+
+    @Test
+    fun aMissionThatArrivesCriticalOnlyGetsTheNewMissionAlert() = runBlocking {
+        server.reply("GET", "/me/mission", 200 to snapshot())
+        server.reply("POST", "/me/location", 204 to "")
+        duty.start()
+        duty.view.await("en vivo") { it.data != null }
+        realtime.emit(RealtimeEvent.MISSION_ASSIGNED, fixture("rt.mission-assigned").replace("\"priorityCode\": \"HIGH\"", "\"priorityCode\": \"CRITICAL\""))
+        duty.view.await("asignada") { it.data?.mission != null }
+        delay(100)
+        assertEquals(1, alerts.size)
+        assertTrue(criticals.isEmpty())
+    }
+
     @Test
     fun alertsOncePerAssignmentEvenIfItChangesOrResyncs() = runBlocking {
         server.reply("GET", "/me/mission", 200 to snapshot())
@@ -141,7 +184,7 @@ class DutySessionTest {
         assertEquals("mientras espera respuesta, el aviso sigue", 0, withdrawn)
 
         realtime.emit(RealtimeEvent.MISSION_CHANGED, fixture("rt.mission-changed"))
-        duty.view.await("aceptada") { it.data?.mission?.stage == Stage.ACCEPTED }
+        duty.view.await("versión 4") { it.data?.mission?.version == 4 }
         delay(100)
         assertEquals(1, withdrawn)
         assertEquals("se avisó una vez", 1, alerts.size)

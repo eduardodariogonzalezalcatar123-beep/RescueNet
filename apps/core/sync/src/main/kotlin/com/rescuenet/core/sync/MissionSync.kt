@@ -7,7 +7,10 @@ import com.rescuenet.core.model.RtMissionAssigned
 import com.rescuenet.core.model.RtMissionChanged
 import com.rescuenet.core.model.RtMissionEnded
 import com.rescuenet.core.model.RtPayload
+import com.rescuenet.core.model.RtSupportEvent
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.model.SupportRequest
+import com.rescuenet.core.model.SupportStatus
 import com.rescuenet.core.model.WatchMission
 import com.rescuenet.core.model.WatchSnapshot
 import com.rescuenet.core.network.ApiResult
@@ -36,7 +39,8 @@ data class MissionState(
         is RtMissionAssigned -> withMission(payload.mission, newAssignment = true)
         is RtMissionChanged -> withMission(payload.mission, newAssignment = false)
         is RtMissionEnded -> ended(payload)
-        else -> this // el reloj no usa los demás eventos (apoyos: H7)
+        is RtSupportEvent -> withSupportRequest(payload.supportRequest)
+        else -> this // el reloj no usa los demás eventos
     }
 
     /** Se aplica una misión si es más nueva que lo conocido de su incidente. */
@@ -78,6 +82,21 @@ data class MissionState(
             mission = current.copy(stage = incident.stage, stageChangedAt = incident.stageChangedAt, version = incident.version),
             versions = versions + (incident.id to incident.version),
         )
+    }
+
+    /**
+     * Una solicitud de apoyo de la misión actual (la respuesta de POST o un `support.*`).
+     * No cambia la versión: el `mission.changed` que le sigue trae la lista completa y la
+     * reemplaza. Una atendida nunca vuelve a pendiente, aunque llegue un evento viejo.
+     */
+    fun withSupportRequest(request: SupportRequest): MissionState {
+        val current = mission ?: return this
+        if (request.incidentId != current.incidentId) return this
+        val known = current.supportRequests.orEmpty()
+        val previous = known.firstOrNull { it.id == request.id }
+        if (previous == request || (previous?.status == SupportStatus.RESOLVED && request.status == SupportStatus.PENDING)) return this
+        val next = if (previous == null) known + request else known.map { if (it.id == request.id) request else it }
+        return copy(mission = current.copy(supportRequests = next))
     }
 
     /** El brigadista ya vio cómo terminó su última misión: deja de mostrarse. */
@@ -135,6 +154,9 @@ class MissionSync(
 
     /** El brigadista cerró la pantalla del final de la misión. */
     fun dismissLastEnded() = applyLocal { it.withoutLastEnded() }
+
+    /** Aplica la solicitud de apoyo que devolvió el servidor, sin esperar al evento (CU-15). */
+    fun applySupportRequest(request: SupportRequest) = applyLocal { it.withSupportRequest(request) }
 
     /** Aplica la respuesta de un cambio de etapa del propio reloj, sin esperar al evento (CU-11, CU-13). */
     fun applyCommandResult(result: CommandResult) = applyLocal { it.withCommandResult(result) }

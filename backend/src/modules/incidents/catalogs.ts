@@ -2,7 +2,8 @@
 // etapas, motivos de rechazo y tipos de apoyo están ligados al código y sus
 // etiquetas son las aprobadas en E5 §4 y E2 (P-03, P-04).
 import type { Pool } from '../../platform/db.ts';
-import type { Catalogs } from '../../../../shared/contracts/catalogs.ts';
+import { DEFAULT_MAP_DEFAULTS } from '../../../../shared/contracts/catalogs.ts';
+import type { Catalogs, MapDefaults } from '../../../../shared/contracts/catalogs.ts';
 import type { RejectionReason, Stage, SupportType } from '../../../../shared/contracts/common.ts';
 
 const STAGES: readonly { code: Stage; label: string; active: boolean }[] = [
@@ -32,7 +33,7 @@ const SUPPORT_TYPES: readonly { code: SupportType; label: string }[] = [
   { code: 'OTHER', label: 'Otro' },
 ];
 
-export async function loadCatalogs(pool: Pool): Promise<Catalogs> {
+export async function loadCatalogs(pool: Pool, mapDefaults: MapDefaults = DEFAULT_MAP_DEFAULTS): Promise<Catalogs> {
   const [types, priorities] = await Promise.all([
     pool.query<{ code: string; label: string }>('SELECT code, label_es AS label FROM incident_types ORDER BY code'),
     pool.query<{ code: string; label: string; rank: number; colorHex: string }>(
@@ -46,5 +47,6 @@ export async function loadCatalogs(pool: Pool): Promise<Catalogs> {
     stages: [...STAGES],
     rejectionReasons: [...REJECTION_REASONS],
     supportTypes: [...SUPPORT_TYPES],
+    mapDefaults,
   };
 }

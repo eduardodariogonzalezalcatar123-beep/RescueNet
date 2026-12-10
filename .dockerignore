@@ -1,11 +1,14 @@
 # El contexto de construcción es la raíz del repositorio: solo debe entrar
-# lo que la imagen del backend necesita.
+# lo que la imagen del backend necesita (incluida la TV web que compila, H6-A).
 **/node_modules
 .git
 .claude
 CLAUDE.md
 docs
 apps
+# La TV web se compila dentro de la imagen; su compilación local no entra.
+!apps/smart-tv/web
+apps/smart-tv/web/dist
 experiments
 infrastructure
 **/.env

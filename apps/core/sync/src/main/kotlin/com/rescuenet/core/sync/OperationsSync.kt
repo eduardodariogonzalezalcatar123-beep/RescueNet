@@ -34,6 +34,8 @@ class OperationsSync(
     retryDelayMillis: Long = 2_000,
     localMillis: () -> Long = System::currentTimeMillis,
     log: (String) -> Unit = {},
+    /** Cada evento en vivo, para las alertas del smartphone (E7 §4). */
+    onEvent: (RtPayload) -> Unit = {},
 ) : SnapshotSync<OperationsSnapshot, OperationsState>(
-    scope, connection, messages, fetchSnapshot, OperationsModel, clock, retryDelayMillis, localMillis, log,
+    scope, connection, messages, fetchSnapshot, OperationsModel, clock, retryDelayMillis, localMillis, log, onEvent,
 )

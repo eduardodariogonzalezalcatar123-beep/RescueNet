@@ -2,6 +2,7 @@ package com.rescuenet.watch.duty
 
 import com.rescuenet.core.model.Brigadist
 import com.rescuenet.core.model.CommandResult
+import com.rescuenet.core.model.SupportRequest
 import com.rescuenet.core.sync.MissionState
 import com.rescuenet.core.sync.SyncView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +47,8 @@ class DutyHub {
     fun applyBrigadist(brigadist: Brigadist) = session.value?.sync?.applyBrigadist(brigadist)
 
     fun applyCommandResult(result: CommandResult) = session.value?.sync?.applyCommandResult(result)
+
+    fun applySupportRequest(request: SupportRequest) = session.value?.sync?.applySupportRequest(request)
 
     fun dismissLastEnded() = session.value?.sync?.dismissLastEnded()
 }

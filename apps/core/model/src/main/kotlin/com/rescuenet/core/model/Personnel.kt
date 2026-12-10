@@ -57,3 +57,15 @@ data class SupportRequest(
     val resolvedAt: String? = null,
     val resolutionNote: String? = null,
 )
+
+/** POST /incidents/{id}/support-requests (CU-15). Simulación: no se contacta a nadie. */
+@Serializable
+data class SupportRequestCreate(val supportType: SupportType)
+
+/** POST /support-requests/{id}/resolve (CU-09). Nota opcional, hasta 500 caracteres. */
+@Serializable
+data class SupportResolveRequest(val note: String? = null)
+
+/** GET /support-requests (CU-09, CU-19). */
+@Serializable
+data class SupportRequestList(val items: List<SupportRequest>)

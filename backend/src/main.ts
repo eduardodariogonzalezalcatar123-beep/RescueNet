@@ -24,10 +24,18 @@ try {
 }
 
 const services = createServices(pool);
-const app = createApp({ ...services, verificationsEnabled: config.verificationsEnabled });
+const app = createApp({
+  ...services,
+  verificationsEnabled: config.verificationsEnabled,
+  tvDir: config.tvDir,
+  mapDefaults: config.mapDefaults,
+});
 
 const server = app.listen(config.port, config.host, () => {
   console.log(`RescueNet backend escuchando en http://${config.host}:${config.port}`);
+  console.log(`TV web en /tv/, desde ${config.tvDir}`);
+  // Sin las coordenadas: el registro puede compartirse.
+  console.log(process.env.RESCUENET_DEMO_AREA ? 'Zona de la demo: la de RESCUENET_DEMO_AREA' : 'Zona de la demo: la de omisión (CDMX)');
   if (config.verificationsEnabled) {
     console.log('Verificaciones de la Fase 2 activas (Socket.IO /vt y /api/v1/vt)');
   }

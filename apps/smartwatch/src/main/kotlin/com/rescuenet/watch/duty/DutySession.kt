@@ -3,6 +3,7 @@ package com.rescuenet.watch.duty
 import com.rescuenet.core.model.Availability
 import com.rescuenet.core.model.LocationReport
 import com.rescuenet.core.model.ProblemCode
+import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.Stage
 import com.rescuenet.core.model.WatchMission
 import com.rescuenet.core.network.ApiError
@@ -71,6 +72,7 @@ data class LocationIntervals(
  *   servicio no envía nada. La hora del punto se corrige con el desfase medido
  *   con el servidor (ADR-011, H5-E3).
  * - Avisa una vez de cada misión nueva todavía sin aceptar (H5-C).
+ * - Vibra brevemente si su misión sube a prioridad crítica (E7 §4, H7-E).
  * - Si el servidor deja de aceptar la sesión, lo comunica y se detiene.
  */
 class DutySession(
@@ -80,6 +82,8 @@ class DutySession(
     private val location: LocationSource,
     private val onNewMission: (WatchMission) -> Unit,
     private val onSessionLost: () -> Unit,
+    /** La misión en curso subió a crítica: el reloj vibra brevemente (E7 §4). */
+    private val onBecameCritical: (WatchMission) -> Unit = {},
     /** La misión avisada dejó de esperar respuesta (aceptada, rechazada, cancelada o cerrada). */
     private val onAlertWithdrawn: () -> Unit = {},
     private val intervals: LocationIntervals = LocationIntervals(),
@@ -91,6 +95,8 @@ class DutySession(
 
     private val jobs = mutableListOf<Job>()
     private val alerted = mutableSetOf<String>()
+    /** Última prioridad vista de cada asignación, para notar la subida a crítica. */
+    private val priorities = mutableMapOf<String, PriorityCode>()
     /** Asignación cuyo aviso sigue en la lista de notificaciones. */
     private var pendingAlert: String? = null
     private var lastSentAt: Long? = null
@@ -128,6 +134,7 @@ class DutySession(
      */
     private suspend fun watchMissions() {
         view.map { it.data?.mission }.distinctUntilChanged().collect { mission ->
+            noticeCriticalUpgrade(mission)
             val waiting = mission?.takeIf { it.stage == Stage.ASSIGNED }
             if (waiting != null && alerted.add(waiting.assignmentId)) {
                 pendingAlert = waiting.assignmentId
@@ -136,6 +143,20 @@ class DutySession(
                 pendingAlert = null
                 onAlertWithdrawn()
             }
+        }
+    }
+
+    /**
+     * Subió a crítica una misión que el reloj ya conocía con otra prioridad: vibra una vez.
+     * Una misión que llega ya crítica tiene su propio aviso de misión nueva; si el
+     * servicio se reinicia, la primera prioridad que ve no cuenta como subida.
+     */
+    private fun noticeCriticalUpgrade(mission: WatchMission?) {
+        mission ?: return
+        val before = priorities.put(mission.assignmentId, mission.priorityCode)
+        if (before != null && before != PriorityCode.CRITICAL && mission.priorityCode == PriorityCode.CRITICAL) {
+            log("${mission.folio} subió a prioridad crítica")
+            onBecameCritical(mission)
         }
     }
 

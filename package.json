@@ -15,6 +15,7 @@
     "test": "npm run test:contracts && npm test --workspaces --if-present",
     "test:contracts": "node --test \"shared/**/*.test.ts\"",
     "fixtures:generate": "node --env-file-if-exists=infrastructure/docker/.env backend/scripts/generate-fixtures.ts",
+    "tv:build": "npm run build --workspace @rescuenet/tv-web",
     "vt04": "vite experiments/vt04 --host 0.0.0.0 --port 5174 --strictPort",
     "stack:up": "docker compose -f infrastructure/docker/compose.yaml up --build -d",
     "stack:down": "docker compose -f infrastructure/docker/compose.yaml down",

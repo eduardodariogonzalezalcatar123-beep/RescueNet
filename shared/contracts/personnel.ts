@@ -5,6 +5,14 @@ import { Timestamp, Uuid } from './common.ts';
 import { GeoPoint } from './geo.ts';
 import { LocationSource } from './location.ts';
 
+/**
+ * Segundos sin ubicación tras los que un brigadista se muestra "sin conexión" (E1 §5).
+ * 150 s: dos veces y media el envío del reloj estando disponible (60 s), para que un punto
+ * perdido no lo marque desconectado (H5.6). El servidor lo calcula en `online`; la TV lo
+ * vuelve a calcular con el paso del tiempo, porque no hay evento cuando una ubicación envejece (H6-D).
+ */
+export const OFFLINE_AFTER_SECONDS = 150;
+
 export const Availability = z.enum(['AVAILABLE', 'ON_MISSION', 'OFF_DUTY']);
 export type Availability = z.infer<typeof Availability>;
 

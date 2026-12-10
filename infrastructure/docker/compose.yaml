@@ -36,6 +36,8 @@ services:
       PORT: 3000
       # Puntos de verificación de la Fase 2 (Socket.IO /vt). Desactivados por defecto.
       RESCUENET_VERIFICATIONS: ${RESCUENET_VERIFICATIONS:-false}
+      # Zona de la demo para los mapas (H7-A): "latitud,longitud[,zoom]" en .env, que no se sube a git.
+      RESCUENET_DEMO_AREA: ${RESCUENET_DEMO_AREA:-}
       # La usará el backend a partir de H2 (ADR-006).
       DATABASE_URL: postgres://${POSTGRES_USER:-rescuenet}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rescuenet}
     ports:

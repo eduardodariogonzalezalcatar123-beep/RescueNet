@@ -18,7 +18,10 @@ import com.rescuenet.core.map.MapPoint
 import com.rescuenet.core.map.RescueNetMap
 import com.rescuenet.core.model.AssignmentStatus
 import com.rescuenet.core.model.Brigadist
+import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.model.SupportStatus
+import androidx.compose.foundation.layout.Arrangement
 import com.rescuenet.mobile.ui.common.AdminActions
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,7 +67,8 @@ fun IncidentDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val now by rememberServerNow(clock)
     val detail = state.detail
-    var dialog by rememberSaveable { mutableStateOf<DetailDialog?>(null) }
+    // Texto para sobrevivir a la rotación: "close", "cancel", "edit", "note" o "resolve:<id>".
+    var dialog by rememberSaveable { mutableStateOf<String?>(null) }
 
     ScreenFrame(title = detail?.let { "${it.folio} · ${labels.type(it.typeCode)}" } ?: "Incidente") {
         Row {
@@ -83,10 +87,12 @@ fun IncidentDetailScreen(
                 ?.let { brigadists[it.id] ?: it }
             IncidentMap(detail, brigadist, labels, now)
             Spacer(Modifier.height(12.dp))
-            Actions(detail, state, onAssign = viewModel::openAssignment, onDialog = {
+            val openDialog: (String) -> Unit = {
                 viewModel.dismissActionError()
                 dialog = it
-            })
+            }
+            Actions(detail, state, onAssign = viewModel::openAssignment, onDialog = openDialog)
+            SupportRequests(detail, labels, state.busy, onResolve = { openDialog(RESOLVE + it) })
             Spacer(Modifier.height(16.dp))
             Timings(detail)
             Spacer(Modifier.height(16.dp))
@@ -108,8 +114,9 @@ fun IncidentDetailScreen(
     state.candidates?.let { candidates ->
         AssignDialog(candidates, state.busy, state.actionError, onAssign = viewModel::assign, onDismiss = viewModel::closeAssignment)
     }
-    when (dialog) {
-        DetailDialog.CLOSE -> TextDialog(
+    val current = dialog
+    when {
+        current == CLOSE -> TextDialog(
             title = "Cerrar incidente",
             text = "Termina la misión y libera al brigadista. Puedes dejar una nota de cierre.",
             fieldLabel = "Nota de cierre (opcional)",
@@ -119,7 +126,7 @@ fun IncidentDetailScreen(
             onConfirm = { viewModel.close(it) },
             onDismiss = { dialog = null },
         )
-        DetailDialog.CANCEL -> TextDialog(
+        current == CANCEL -> TextDialog(
             title = "Cancelar incidente",
             text = "Se cancela la atención y, si hay brigadista asignado, queda libre. Escribe el motivo.",
             fieldLabel = "Motivo",
@@ -129,31 +136,72 @@ fun IncidentDetailScreen(
             onConfirm = { viewModel.cancel(it) },
             onDismiss = { dialog = null },
         )
-        null -> Unit
+        current == NOTE -> TextDialog(
+            title = "Añadir nota",
+            text = "La nota queda en la bitácora con tu nombre y la hora.",
+            fieldLabel = "Nota",
+            confirm = "Guardar nota",
+            busy = state.busy,
+            error = state.actionError,
+            onConfirm = { viewModel.addNote(it) },
+            onDismiss = { dialog = null },
+        )
+        current == EDIT && detail != null -> EditDialog(
+            detail = detail,
+            labels = labels,
+            busy = state.busy,
+            error = state.actionError,
+            onSave = viewModel::edit,
+            onDismiss = { dialog = null },
+        )
+        current != null && current.startsWith(RESOLVE) -> TextDialog(
+            title = "Atender apoyo",
+            text = "Marca la solicitud como atendida. Simulación: no se contacta a ningún servicio real.",
+            fieldLabel = "Nota (opcional)",
+            confirm = "Marcar atendida",
+            busy = state.busy,
+            error = state.actionError,
+            onConfirm = { viewModel.resolveSupport(current.removePrefix(RESOLVE), it) },
+            onDismiss = { dialog = null },
+        )
     }
-    // Al terminar con éxito un comando de diálogo, la etapa cambia y el diálogo se cierra solo.
-    LaunchedEffect(detail?.stage) { dialog = null }
+    // Al terminar con éxito un comando de diálogo (o si cambia la etapa), el diálogo se cierra solo.
+    LaunchedEffect(detail?.stage, state.done) { dialog = null }
 }
 
-private enum class DetailDialog { CLOSE, CANCEL }
+private const val CLOSE = "close"
+private const val CANCEL = "cancel"
+private const val EDIT = "edit"
+private const val NOTE = "note"
+private const val RESOLVE = "resolve:"
 
 @Composable
-private fun Actions(detail: IncidentDetail, state: DetailUiState, onAssign: () -> Unit, onDialog: (DetailDialog) -> Unit) {
+private fun Actions(detail: IncidentDetail, state: DetailUiState, onAssign: () -> Unit, onDialog: (String) -> Unit) {
     val stage = detail.stage
-    if (!stage.isActive) return
     Section("Acciones")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (AdminActions.canEdit(stage)) {
+            OutlinedButton(onClick = { onDialog(EDIT) }, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("Editar") }
+        }
+        // Las notas se pueden añadir también a un incidente cerrado o cancelado.
+        OutlinedButton(onClick = { onDialog(NOTE) }, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("Añadir nota") }
+    }
+    if (!stage.isActive) {
+        if (state.candidates == null) state.actionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        return
+    }
     if (AdminActions.canAssign(stage)) {
         Button(onClick = onAssign, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
             Text(if (stage == Stage.REJECTED) "Reasignar brigadista" else "Asignar brigadista")
         }
     }
     if (AdminActions.canClose(stage)) {
-        Button(onClick = { onDialog(DetailDialog.CLOSE) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { onDialog(CLOSE) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
             Text("Cerrar incidente")
         }
     }
     if (AdminActions.canCancel(stage)) {
-        OutlinedButton(onClick = { onDialog(DetailDialog.CANCEL) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onDialog(CANCEL) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
             Text("Cancelar incidente")
         }
     }
@@ -272,6 +320,86 @@ private fun TextDialog(
             }
         },
         confirmButton = { TextButton(onClick = { onConfirm(value) }, enabled = !busy) { Text(if (busy) "Enviando…" else confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Volver") } },
+    )
+}
+
+/**
+ * Solicitudes de apoyo del incidente (CU-09): las pendientes primero, con "Atender".
+ * Simulación: atender solo registra que la coordinación lo gestionó.
+ */
+@Composable
+private fun SupportRequests(detail: IncidentDetail, labels: CatalogLabels, busy: Boolean, onResolve: (String) -> Unit) {
+    val requests = detail.supportRequests
+    if (requests.isEmpty()) return
+    Spacer(Modifier.height(16.dp))
+    val pending = requests.count { it.status == SupportStatus.PENDING }
+    Section("Apoyos solicitados (" + if (pending == 1) "1 pendiente)" else "$pending pendientes)")
+    for (request in requests.sortedBy { it.status != SupportStatus.PENDING }) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                val pending = request.status == SupportStatus.PENDING
+                Text(
+                    "${labels.supportType(request.supportType.name)} · ${if (pending) "pendiente" else "atendido"}",
+                    fontWeight = if (pending) FontWeight.Bold else FontWeight.Normal,
+                    color = if (pending) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    listOfNotNull(
+                        "Pedido por ${request.brigadist.callSign} a las ${formatTime(request.createdAt)}",
+                        request.resolvedAt?.let { "atendido a las ${formatTime(it)}" },
+                        request.resolutionNote,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (request.status == SupportStatus.PENDING) {
+                Button(onClick = { onResolve(request.id) }, enabled = !busy) { Text("Atender") }
+            }
+        }
+    }
+}
+
+/** CU-06: descripción y prioridad. Al subir a crítica, el reloj del brigadista vibra (E7 §4). */
+@Composable
+private fun EditDialog(
+    detail: IncidentDetail,
+    labels: CatalogLabels,
+    busy: Boolean,
+    error: String?,
+    onSave: (String, PriorityCode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var description by rememberSaveable { mutableStateOf(detail.description) }
+    var priority by rememberSaveable { mutableStateOf(detail.priorityCode) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Editar ${detail.folio}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { if (it.length <= 500) description = it },
+                    label = { Text("Descripción") },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Prioridad", style = MaterialTheme.typography.labelLarge)
+                for (code in PriorityCode.entries) {
+                    Row(
+                        Modifier.fillMaxWidth().selectable(selected = priority == code, enabled = !busy, onClick = { priority = code }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = priority == code, onClick = null)
+                        Text(labels.priority(code), color = labels.priorityColor(code), modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 6.dp))
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(description, priority) }, enabled = !busy) { Text(if (busy) "Guardando…" else "Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Volver") } },
     )
 }

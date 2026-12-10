@@ -7,6 +7,9 @@ import com.rescuenet.core.model.CommandResult
 import com.rescuenet.core.model.GeoPoint
 import com.rescuenet.core.model.IncidentDetail
 import com.rescuenet.core.model.IncidentEvent
+import com.rescuenet.core.model.IncidentUpdate
+import com.rescuenet.core.model.NoteCreate
+import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.ProblemCode
 import com.rescuenet.core.model.StageCommand
 import com.rescuenet.core.network.ApiError
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.UUID
 
 /** Brigadistas disponibles para asignar, con su distancia al incidente (CU-05, RF-14). */
 data class CandidatesState(
@@ -44,11 +48,14 @@ data class DetailUiState(
     val actionError: String? = null,
     /** Lista de asignación abierta; null si está cerrada. */
     val candidates: CandidatesState? = null,
+    /** Cuenta los comandos terminados bien: al cambiar, la pantalla cierra su diálogo. */
+    val done: Int = 0,
 )
 
 /**
  * Detalle, bitácora y tiempos de un incidente (CU-04), y los comandos del
- * administrador sobre él: asignar (CU-05), cerrar (CU-08) y cancelar (CU-07).
+ * administrador sobre él: asignar (CU-05), editar (CU-06), cerrar (CU-08),
+ * cancelar (CU-07), añadir nota y atender apoyos (CU-09).
  * Se recarga solo cuando la operación en vivo trae una versión más nueva ([liveVersion]).
  */
 class IncidentDetailViewModel(
@@ -141,14 +148,75 @@ class IncidentDetailViewModel(
         command(run = { api.changeStage(incidentId, StageCommand.cancel(reason)) })
     }
 
+    // ── Editar (CU-06) ─────────────────────────────────────────────────────
+
+    /**
+     * Envía solo lo que cambió, con la versión que se está viendo: si otro administrador
+     * lo cambió antes, el servidor responde VERSION_MISMATCH y se recargan los datos nuevos.
+     */
+    fun edit(description: String, priority: PriorityCode) {
+        val detail = _state.value.detail ?: return
+        val text = description.trim()
+        if (text.isEmpty()) {
+            _state.update { it.copy(actionError = "La descripción no puede quedar vacía.") }
+            return
+        }
+        val newText = text.takeIf { it != detail.description }
+        val newPriority = priority.takeIf { it != detail.priorityCode }
+        if (newText == null && newPriority == null) {
+            _state.update { it.copy(actionError = "No hay cambios que guardar.") }
+            return
+        }
+        val update = IncidentUpdate(description = newText, priorityCode = newPriority, expectedVersion = detail.version)
+        request(run = { api.updateIncident(incidentId, update) }, apply = { state, updated -> state.copy(detail = updated) })
+    }
+
+    // ── Nota (bitácora) ───────────────────────────────────────────────────
+
+    /** Id de la nota en curso: se reutiliza al reintentar para no duplicarla (P-02). */
+    private var noteId: String = UUID.randomUUID().toString()
+
+    fun addNote(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) {
+            _state.update { it.copy(actionError = "Escribe la nota.") }
+            return
+        }
+        val id = noteId
+        request(
+            run = { api.addNote(incidentId, NoteCreate(id, trimmed)) },
+            apply = { state, _ -> state },
+            onSuccess = { noteId = UUID.randomUUID().toString() },
+        )
+    }
+
+    // ── Atender apoyo (CU-09) ─────────────────────────────────────────────
+
+    /** Simulación: atender solo registra que la coordinación lo gestionó; no contacta a nadie. */
+    fun resolveSupport(supportRequestId: String, note: String) = request(
+        run = { api.resolveSupport(supportRequestId, note) },
+        apply = { state, resolved ->
+            val detail = state.detail ?: return@request state
+            state.copy(detail = detail.copy(supportRequests = detail.supportRequests.map { if (it.id == resolved.id) resolved else it }))
+        },
+    )
+
     fun dismissActionError() = _state.update { it.copy(actionError = null) }
+
+    private fun command(
+        run: suspend () -> ApiResult<CommandResult>,
+        onConflict: (ProblemCode?) -> Unit = {},
+        onSuccess: () -> Unit = {},
+    ) = request(run = run, apply = { state, result -> state.copy(detail = result.incident) }, onConflict = onConflict, onSuccess = onSuccess)
 
     /**
      * Ejecuta un comando. Si el servidor lo rechaza por conflicto (otro cambio llegó
      * antes), se muestra el motivo y se recarga el detalle para ver el estado real.
+     * Al terminar bien, [done] cambia: la pantalla cierra el diálogo que lo pidió.
      */
-    private fun command(
-        run: suspend () -> ApiResult<CommandResult>,
+    private fun <T> request(
+        run: suspend () -> ApiResult<T>,
+        apply: (DetailUiState, T) -> DetailUiState,
         onConflict: (ProblemCode?) -> Unit = {},
         onSuccess: () -> Unit = {},
     ) {
@@ -157,7 +225,7 @@ class IncidentDetailViewModel(
         scope.launch {
             when (val result = run()) {
                 is ApiResult.Success -> {
-                    _state.update { it.copy(busy = false, detail = result.value.incident) }
+                    _state.update { apply(it, result.value).copy(busy = false, done = it.done + 1) }
                     onSuccess()
                     reload() // la bitácora nueva
                 }

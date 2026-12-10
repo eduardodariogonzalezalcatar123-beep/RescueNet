@@ -54,11 +54,17 @@ fun RescueNetRoot(container: AppContainer) {
                 key = "home-${current.visit}",
                 factory = viewModelFactory {
                     initializer {
-                        OperationsViewModel(current.server, current.session, container.apis, container.realtime, log = container.log)
+                        OperationsViewModel(current.server, current.session, container.apis, container.realtime, log = container.log, alerts = container.alerts)
                     }
                 },
             )
-            HomeScreen(operations, current.session, onLogout = app::logout, onSessionLost = app::onSessionLost)
+            HomeScreen(
+                operations,
+                current.session,
+                openIncident = container.openIncident,
+                onLogout = app::logout,
+                onSessionLost = app::onSessionLost,
+            )
         }
     }
 }

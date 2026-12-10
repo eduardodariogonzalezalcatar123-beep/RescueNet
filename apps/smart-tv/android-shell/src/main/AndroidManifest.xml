@@ -12,8 +12,9 @@
         android:label="RescueNet TV"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-        android:usesCleartextTraffic="true">
-        <!-- HTTP sin cifrar en la red local de la demo: riesgo aceptado (docs/08 RSK-10). -->
+        android:networkSecurityConfig="@xml/network_security_config">
+        <!-- HTTP sin cifrar solo hacia el servidor de la demo; la config se genera al compilar
+             con -Prescuenet.tvServerUrl (decisión H6-H). Riesgo aceptado: docs/08 RSK-10. -->
         <activity
             android:name=".MainActivity"
             android:banner="@drawable/banner"

@@ -4,6 +4,7 @@ import com.rescuenet.core.model.OperationsSnapshot
 import com.rescuenet.core.model.Problem
 import com.rescuenet.core.model.ProblemCode
 import com.rescuenet.core.model.RealtimeEvent
+import com.rescuenet.core.model.RtIncidentChanged
 import com.rescuenet.core.model.RtPayload
 import com.rescuenet.core.model.Stage
 import com.rescuenet.core.network.ApiError
@@ -47,7 +48,11 @@ class OperationsSyncTest {
             CompletableDeferred<ApiResult<OperationsSnapshot>>().also { snapshotRequests.send(it) }.await()
         },
         retryDelayMillis = 50,
+        onEvent = { seen += it },
     )
+
+    /** Lo que el hook de alertas recibió: solo eventos, nunca la foto (E7 §4). */
+    private val seen = java.util.concurrent.CopyOnWriteArrayList<RtPayload>()
 
     private val incidentId = Samples.registered.incident.id
 
@@ -97,6 +102,8 @@ class OperationsSyncTest {
         // En vivo, los eventos se aplican al llegar.
         messages.send(event(Samples.incidentEvent(version = 5, stage = Stage.ON_SITE)))
         awaitView("evento en vivo") { it.operations?.incidents?.get(incidentId)?.stage == Stage.ON_SITE }
+        // El hook ve los tres eventos recibidos (también el viejo: la alerta decide), y no la foto.
+        assertEquals(listOf(2, 4, 5), seen.map { (it as RtIncidentChanged).incident.version })
         Unit
     }
 

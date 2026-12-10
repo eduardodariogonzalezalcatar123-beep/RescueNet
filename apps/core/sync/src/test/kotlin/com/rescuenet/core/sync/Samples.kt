@@ -9,6 +9,8 @@ import com.rescuenet.core.model.RtIncidentRegistered
 import com.rescuenet.core.model.RtMissionAssigned
 import com.rescuenet.core.model.RtMissionChanged
 import com.rescuenet.core.model.RtMissionEnded
+import com.rescuenet.core.model.RtSupportEvent
+import com.rescuenet.core.model.SupportRequest
 import com.rescuenet.core.model.Stage
 import com.rescuenet.core.model.WatchSnapshot
 import kotlinx.serialization.KSerializer
@@ -31,6 +33,8 @@ object Samples {
     val missionAssigned: RtMissionAssigned get() = read("rt.mission-assigned", RtMissionAssigned.serializer())
     val missionChanged: RtMissionChanged get() = read("rt.mission-changed", RtMissionChanged.serializer())
     val missionEnded: RtMissionEnded get() = read("rt.mission-ended", RtMissionEnded.serializer())
+    val supportPending: SupportRequest get() = read("support-request.pending", SupportRequest.serializer())
+    val supportResolved: RtSupportEvent get() = read("rt.support-resolved", RtSupportEvent.serializer())
 
     /** Un snapshot vacío con la hora dada. */
     fun emptySnapshot(serverTime: String = "2026-12-09T12:00:00.000Z") =

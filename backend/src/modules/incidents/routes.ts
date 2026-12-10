@@ -8,10 +8,16 @@ import { AppError } from '../../platform/http-errors.ts';
 import { parseBody } from '../../platform/http-validation.ts';
 import { principalOf, requireSession } from '../auth/index.ts';
 import type { AuthService } from '../auth/index.ts';
+import type { MapDefaults } from '../../../../shared/contracts/catalogs.ts';
 import { loadCatalogs } from './catalogs.ts';
 import type { IncidentsService } from './service.ts';
 
-export function createIncidentsRouter(deps: { pool: Pool; auth: AuthService; incidents: IncidentsService }): Router {
+export function createIncidentsRouter(deps: {
+  pool: Pool;
+  auth: AuthService;
+  incidents: IncidentsService;
+  mapDefaults?: MapDefaults;
+}): Router {
   const { auth, incidents } = deps;
   const router = express.Router();
   const json = express.json({ limit: '16kb' });
@@ -19,7 +25,7 @@ export function createIncidentsRouter(deps: { pool: Pool; auth: AuthService; inc
   const adminOrDisplay = requireSession(auth, 'ADMIN', 'DISPLAY');
 
   router.get('/catalogs', requireSession(auth), async (_req, res) => {
-    res.json(await loadCatalogs(deps.pool));
+    res.json(await loadCatalogs(deps.pool, deps.mapDefaults));
   });
 
   router.get('/snapshot/operations', adminOrDisplay, async (_req, res) => {

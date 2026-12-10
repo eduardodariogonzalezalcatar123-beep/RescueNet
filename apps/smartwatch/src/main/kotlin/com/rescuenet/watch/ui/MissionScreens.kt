@@ -24,6 +24,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.rescuenet.core.model.RejectionReason
 import com.rescuenet.core.model.RtMissionEndReason
+import com.rescuenet.core.model.SupportStatus
+import com.rescuenet.core.model.SupportType
 import com.rescuenet.core.model.WatchMission
 import com.rescuenet.watch.duty.DutyService
 
@@ -71,7 +73,20 @@ fun MissionScreen(viewModel: MissionViewModel) {
                 panel.next?.let { next ->
                     item { Button(onClick = viewModel::requestNext, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(next.button) } }
                 }
+                supportSection(panel.mission, labels, state, viewModel)
                 missionDetails(panel.mission)
+            }
+            is MissionPanel.ChoosingSupport -> {
+                item { Title("Tipo de apoyo") }
+                item { Centered(panel.mission.folio) }
+                SupportType.entries.forEach { type ->
+                    item {
+                        FilledTonalButton(onClick = { viewModel.requestSupport(type) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(labels.support(type))
+                        }
+                    }
+                }
+                item { Button(onClick = viewModel::cancelSupport, enabled = !state.busy) { Text("Volver") } }
             }
             is MissionPanel.Confirming -> {
                 item { Title(panel.mission.folio) }
@@ -83,6 +98,7 @@ fun MissionScreen(viewModel: MissionViewModel) {
                 item { Title("Controlado") }
                 missionHeader(panel.mission, labels)
                 item { Centered("Esperando el cierre de la coordinación.") }
+                supportSection(panel.mission, labels, state, viewModel)
                 missionDetails(panel.mission)
             }
             is MissionPanel.Ended -> {
@@ -115,6 +131,28 @@ private fun ScalingLazyListScope.missionHeader(mission: WatchMission, labels: Wa
         Text("Prioridad ${labels.priority(mission.priorityCode).lowercase()}", color = color, fontWeight = FontWeight.Bold)
     }
     item { Centered(labels.type(mission.typeCode)) }
+}
+
+/**
+ * "Pedir apoyo" (CU-15) y el estado de cada solicitud de la misión: pendiente hasta que
+ * la coordinación la atiende (CU-09). Simulación: no se contacta a nadie.
+ */
+private fun ScalingLazyListScope.supportSection(mission: WatchMission, labels: WatchLabels, state: MissionUiState, viewModel: MissionViewModel) {
+    item {
+        FilledTonalButton(onClick = viewModel::startSupport, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Pedir apoyo") }
+    }
+    state.notice?.let { notice -> item { Centered(notice) } }
+    mission.supportRequests.orEmpty().forEach { request ->
+        item {
+            val status = if (request.status == SupportStatus.PENDING) "pendiente" else "atendido"
+            Text(
+                "Apoyo ${labels.support(request.supportType).lowercase()}: $status",
+                textAlign = TextAlign.Center,
+                fontWeight = if (request.status == SupportStatus.PENDING) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 /** Descripción y referencia, debajo de los botones. */
