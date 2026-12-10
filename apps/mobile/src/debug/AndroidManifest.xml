@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en compilaciones de depuración: pantallas de verificación de la Fase 2. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- VT-02. Se abre con:
+             adb shell am start -n com.rescuenet.mobile/.vt.Vt02Activity -e server http://<IP>:3000 -->
+        <activity
+            android:name=".vt.Vt02Activity"
+            android:exported="true" />
+
+        <!-- VT-05. Se abre con:
+             adb shell am start -n com.rescuenet.mobile/.vt.Vt05Activity -->
+        <activity
+            android:name=".vt.Vt05Activity"
+            android:exported="true" />
+    </application>
+</manifest>

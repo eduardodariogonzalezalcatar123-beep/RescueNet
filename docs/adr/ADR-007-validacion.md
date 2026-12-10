@@ -1,6 +1,6 @@
 # ADR-007 — Validación de entradas con Zod 4
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -36,8 +36,8 @@ contrato. Así documento e implementación no se separan con el tiempo.
 
 ## Consecuencias
 
-- ✅ Una sola definición por forma de datos en el backend y la TV.
-- ⚠️ Los clientes Kotlin no pueden usar Zod. Sus DTO se escriben con `kotlinx.serialization` y se verifican con pruebas de contrato. Se decide en E6 y E9.
+- **Ventaja:** Una sola definición por forma de datos en el backend y la TV.
+- **Atención:** Los clientes Kotlin no pueden usar Zod. Sus DTO se escriben con `kotlinx.serialization` y se verifican con pruebas de contrato. Se decide en E6 y E9.
 
 ## Fuentes
 

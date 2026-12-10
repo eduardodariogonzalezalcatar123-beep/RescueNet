@@ -1,0 +1,17 @@
+{
+  "token": "token-de-ejemplo-normalizado",
+  "principal": {
+    "sessionId": "00000000-0000-4000-8000-000000000003",
+    "role": "BRIGADIST",
+    "deviceType": "WATCH",
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "displayName": "Brigadista B-01"
+    },
+    "brigadist": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "callSign": "B-01",
+      "displayName": "Brigadista B-01"
+    }
+  }
+}

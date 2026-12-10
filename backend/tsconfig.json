@@ -1,0 +1,22 @@
+{
+  // Solo se usa para comprobar tipos (tsc --noEmit). Node ejecuta los .ts
+  // directamente quitando los tipos e ignora este archivo (ADR-005).
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "tests", "seeds", "scripts", "../infrastructure/scripts", "../shared/fixtures"]
+}

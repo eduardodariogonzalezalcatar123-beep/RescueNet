@@ -18,7 +18,7 @@ existen, a quién llegan y cómo los procesa cada cliente.
 | URL | La misma del backend: `http://<servidor>:3000`, ruta por defecto `/socket.io` |
 | Espacio de nombres | `/` (por defecto) |
 | Transporte | Valores por defecto de Socket.IO: empieza con *long-polling* y sube a WebSocket |
-| Handshake | `auth: { token: "<token de sesión>", protocol: 1 }` |
+| Handshake | `auth: { token: "<token de sesión>", protocol: 1 }`. El servidor acepta `protocol` como número `1` o como texto `"1"`, porque el cliente Java/Kotlin 2.x solo envía textos en `auth` (hallazgo de VT-02, aprobado 2026-12-09) |
 | Latido | `pingInterval`/`pingTimeout` por defecto de Socket.IO; detectan conexiones muertas |
 | Clientes | `socket.io-client` (TV) y `io.socket:socket.io-client` 2.x (Kotlin) (ADR-002) |
 
@@ -164,12 +164,12 @@ no solo en el primero, se repite la resincronización completa.
 
 | Garantía | ¿Sí o no? | Explicación |
 |---|---|---|
-| Un evento se emite solo después del commit | ✅ | RT-04, ADR-001 |
-| Orden de llegada dentro de una conexión | ✅ | Socket.IO sobre una conexión mantiene el orden de emisión |
-| Orden global entre transacciones concurrentes | ❌ | Dos commits casi simultáneos pueden emitirse en otro orden. **Las versiones lo resuelven** (§5) |
-| Entrega mientras el cliente está desconectado | ❌ | Se pierde; la **resincronización** lo recupera (ADR-002) |
-| Entrega exactamente una vez | ❌ | Puede haber duplicados tras reconectar; las versiones los vuelven inofensivos |
-| El cliente es la fuente de verdad | ❌ | Nunca; los eventos solo reflejan PostgreSQL (RNF-02) |
+| Un evento se emite solo después del commit | Sí | RT-04, ADR-001 |
+| Orden de llegada dentro de una conexión | Sí | Socket.IO sobre una conexión mantiene el orden de emisión |
+| Orden global entre transacciones concurrentes | No | Dos commits casi simultáneos pueden emitirse en otro orden. **Las versiones lo resuelven** (§5) |
+| Entrega mientras el cliente está desconectado | No | Se pierde; la **resincronización** lo recupera (ADR-002) |
+| Entrega exactamente una vez | No | Puede haber duplicados tras reconectar; las versiones los vuelven inofensivos |
+| El cliente es la fuente de verdad | No | Nunca; los eventos solo reflejan PostgreSQL (RNF-02) |
 
 ## 7. Volumen esperado (RNF-17)
 

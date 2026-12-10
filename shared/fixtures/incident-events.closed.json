@@ -1,0 +1,164 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:06.000Z",
+      "eventType": "INCIDENT_REGISTERED",
+      "fromStage": null,
+      "toStage": null,
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 1,
+      "details": {}
+    },
+    {
+      "id": 2,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:09.000Z",
+      "eventType": "ASSIGNED",
+      "fromStage": "REGISTERED",
+      "toStage": "ASSIGNED",
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 2,
+      "details": {
+        "callSign": "B-01",
+        "brigadistId": "00000000-0000-4000-8000-000000000004"
+      }
+    },
+    {
+      "id": 3,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:14.000Z",
+      "eventType": "INCIDENT_UPDATED",
+      "fromStage": null,
+      "toStage": null,
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 3,
+      "details": {
+        "changes": [
+          {
+            "new": "CRITICAL",
+            "old": "HIGH",
+            "field": "priorityCode"
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:16.000Z",
+      "eventType": "ACCEPTED",
+      "fromStage": "ASSIGNED",
+      "toStage": "ACCEPTED",
+      "actor": {
+        "role": "BRIGADIST",
+        "userId": "00000000-0000-4000-8000-000000000004",
+        "displayName": "Brigadista B-01",
+        "deviceType": "WATCH"
+      },
+      "incidentVersion": 4,
+      "details": {}
+    },
+    {
+      "id": 5,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:20.000Z",
+      "eventType": "STAGE_CHANGED",
+      "fromStage": "ACCEPTED",
+      "toStage": "EN_ROUTE",
+      "actor": {
+        "role": "BRIGADIST",
+        "userId": "00000000-0000-4000-8000-000000000004",
+        "displayName": "Brigadista B-01",
+        "deviceType": "WATCH"
+      },
+      "incidentVersion": 5,
+      "details": {}
+    },
+    {
+      "id": 6,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:21.000Z",
+      "eventType": "STAGE_CHANGED",
+      "fromStage": "EN_ROUTE",
+      "toStage": "ON_SITE",
+      "actor": {
+        "role": "BRIGADIST",
+        "userId": "00000000-0000-4000-8000-000000000004",
+        "displayName": "Brigadista B-01",
+        "deviceType": "WATCH"
+      },
+      "incidentVersion": 6,
+      "details": {}
+    },
+    {
+      "id": 7,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:22.000Z",
+      "eventType": "STAGE_CHANGED",
+      "fromStage": "ON_SITE",
+      "toStage": "CONTROLLED",
+      "actor": {
+        "role": "BRIGADIST",
+        "userId": "00000000-0000-4000-8000-000000000004",
+        "displayName": "Brigadista B-01",
+        "deviceType": "WATCH"
+      },
+      "incidentVersion": 7,
+      "details": {}
+    },
+    {
+      "id": 8,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:23.000Z",
+      "eventType": "NOTE_ADDED",
+      "fromStage": null,
+      "toStage": null,
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 7,
+      "details": {
+        "text": "Simulación: se solicitó ventilar el área",
+        "noteId": "00000000-0000-4000-8000-000000000009"
+      }
+    },
+    {
+      "id": 9,
+      "incidentId": "00000000-0000-4000-8000-000000000005",
+      "occurredAt": "2026-12-09T12:00:24.000Z",
+      "eventType": "CLOSED",
+      "fromStage": "CONTROLLED",
+      "toStage": "CLOSED",
+      "actor": {
+        "role": "ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Coordinación (ejemplo)",
+        "deviceType": "PHONE"
+      },
+      "incidentVersion": 8,
+      "details": {
+        "note": "Simulación: sin lesionados"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "00000000-0000-4000-8000-000000000004",
+  "callSign": "B-01",
+  "displayName": "Brigadista B-01",
+  "availability": "AVAILABLE",
+  "availabilityChangedAt": "2026-12-09T12:00:02.000Z",
+  "version": 2,
+  "lastLocation": null,
+  "online": false,
+  "activeIncidentId": null
+}

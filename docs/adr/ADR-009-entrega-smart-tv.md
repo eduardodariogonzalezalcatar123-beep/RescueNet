@@ -1,6 +1,6 @@
 # ADR-009 — Smart TV: interfaz React servida por el backend, mostrada en un contenedor WebView de Android TV
 
-**Estado:** ✅ Aceptado (2026-12-09) (revisado 2026-12-09: la TV de la demo es el **emulador de Android TV de Android Studio**)
+**Estado:** Aceptado (2026-12-09) (revisado 2026-12-09: la TV de la demo es el **emulador de Android TV de Android Studio**)
 
 ## Contexto
 
@@ -46,11 +46,11 @@ app contenedora no hace falta.
 
 ## Consecuencias
 
-- ✅ Demo fiable en el emulador de Android TV sin instalar software extra.
-- ✅ Sin duplicar interfaz: una sola implementación React.
-- ⚠️ El motor de JavaScript es el **WebView del sistema** de la imagen de Android TV. Hay que verificar su versión en la primera tarea de la Fase 2 y ajustar el objetivo de compilación de Vite si fuera antigua. Va como riesgo en E8.
-- ⚠️ WebGL, que MapLibre GL JS necesita (ADR-008), debe funcionar en el WebView del emulador. **Se verifica en la Fase 2.** Si fallara, el plan B es Leaflet con teselas ráster, que no necesita WebGL, solo para la TV.
-- ⚠️ Es un módulo más en el monorepo (E9), muy pequeño.
+- **Ventaja:** Demo fiable en el emulador de Android TV sin instalar software extra.
+- **Ventaja:** Sin duplicar interfaz: una sola implementación React.
+- **Atención:** El motor de JavaScript es el **WebView del sistema** de la imagen de Android TV. Hay que verificar su versión en la primera tarea de la Fase 2 y ajustar el objetivo de compilación de Vite si fuera antigua. Va como riesgo en E8.
+- **Atención:** WebGL, que MapLibre GL JS necesita (ADR-008), debe funcionar en el WebView del emulador. **Se verifica en la Fase 2.** Si fallara, el plan B es Leaflet con teselas ráster, que no necesita WebGL, solo para la TV.
+- **Atención:** Es un módulo más en el monorepo (E9), muy pequeño.
 
 ## Fuentes
 

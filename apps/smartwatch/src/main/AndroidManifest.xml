@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17+ bloquea la red local a las apps con targetSdk 37 sin este permiso
+         (en tiempo de ejecución, grupo NEARBY_DEVICES). El servidor está en la LAN (ADR-011). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-feature android:name="android.hardware.type.watch" />
+    <application
+        android:label="RescueNet Brigadista"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true">
+        <!-- HTTP sin cifrar en la red local de la demo: riesgo aceptado (docs/08 RSK-10). -->
+        <!-- Funciona sin la app del teléfono (ADR-003). -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

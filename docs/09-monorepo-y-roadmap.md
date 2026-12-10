@@ -1,7 +1,7 @@
 # E9 — Estructura del monorepo y hoja de ruta
 
 **Fase:** 1 · Análisis y arquitectura
-**Estado:** Borrador para revisión
+**Estado:** Aprobado (2026-12-09), incluidas las decisiones G-01…G-10
 **Depende de:** E0–E8
 
 ---
@@ -14,7 +14,7 @@
 
 ### A.1 Árbol
 
-Las carpetas marcadas con ★ ya existían. Las demás son subcarpetas nuevas dentro
+Las carpetas marcadas con * ya existían. Las demás son subcarpetas nuevas dentro
 de ellas, salvo `experiments/`, la única carpeta nueva en la raíz.
 
 ```text
@@ -30,12 +30,12 @@ RescueNet/
 │   ├── api/openapi.yaml         contrato REST + esquemas de eventos
 │   └── fuentes/                 rúbrica y material de referencia
 │
-├── apps/ ★                      PROYECTO GRADLE (raíz Android) + web de la TV
+├── apps/ *                      PROYECTO GRADLE (raíz Android) + web de la TV
 │   ├── settings.gradle.kts  build.gradle.kts
 │   ├── gradle/libs.versions.toml            catálogo único de versiones
-│   ├── mobile/ ★                Administrador · Compose · MapLibre Native     → :mobile
-│   ├── smartwatch/ ★            Brigadista · Compose for Wear OS · independiente → :smartwatch
-│   ├── smart-tv/ ★
+│   ├── mobile/ *                Administrador · Compose · MapLibre Native     → :mobile
+│   ├── smartwatch/ *            Brigadista · Compose for Wear OS · independiente → :smartwatch
+│   ├── smart-tv/ *
 │   │   ├── web/                 React · TypeScript · Vite · MapLibre GL JS (workspace npm)
 │   │   │   └── src/{app, core, features}
 │   │   └── android-shell/       app contenedora WebView para Android TV (ADR-009) → :smart-tv:android-shell
@@ -44,9 +44,9 @@ RescueNet/
 │       ├── network/             cliente REST + Socket.IO, errores RFC 9457     → :core:network
 │       └── sync/                foto + eventos, versiones, desfase de reloj    → :core:sync
 │
-├── backend/ ★                   Node 26 · Express 5 · Socket.IO · TypeScript
+├── backend/ *                   Node 26 · Express 5 · Socket.IO · TypeScript
 │   ├── package.json  tsconfig.json  Dockerfile
-│   ├── src/ ★
+│   ├── src/ *
 │   │   ├── main.ts              arranque: config → db → app http → socket
 │   │   ├── platform/            db (pool, withTransaction), validation, errors,
 │   │   │                        config, logging, bus, http (middlewares)
@@ -55,22 +55,22 @@ RescueNet/
 │   │       ├── support/  audit/  metrics/  reference/  realtime/
 │   │       └── <módulo>/        index.ts (API pública) · routes.ts · service.ts
 │   │                            · domain.ts · repository.ts · *.test.ts
-│   ├── tests/ ★                 pruebas de integración contra PostgreSQL real
+│   ├── tests/ *                 pruebas de integración contra PostgreSQL real
 │   ├── migrations/              0001_init.sql, 0002_…sql (ADR-006)
 │   ├── seeds/                   datos ficticios de demo (comando explícito)
 │   └── content/                 directorio y guías (P-08), estilo de mapa
 │
-├── shared/ ★                    lo que comparten lenguajes o plataformas distintos
-│   ├── contracts/ ★             esquemas Zod compartidos backend ↔ TV web (A.3)
+├── shared/ *                    lo que comparten lenguajes o plataformas distintos
+│   ├── contracts/ *             esquemas Zod compartidos backend ↔ TV web (A.3)
 │   │   ├── common.ts  incidents.ts  brigadists.ts  support.ts  realtime.ts …
 │   │   └── contract.test.ts     compara Zod → JSON Schema con docs/api/openapi.yaml
 │   └── symbology/               íconos fuente en SVG (tipos, prioridades, unidades)
 │
-├── infrastructure/ ★
-│   ├── docker/ ★
+├── infrastructure/ *
+│   ├── docker/ *
 │   │   ├── compose.yaml         postgres + backend (ADR-011)
 │   │   └── .env.example         variables de entorno, sin secretos
-│   └── scripts/ ★               demo por HTTP (salida de H2), comprobación de red (RSK-01)
+│   └── scripts/ *               demo por HTTP (salida de H2), comprobación de red (RSK-01)
 │
 └── experiments/                 verificaciones VT-01…VT-06 (desechables, E8 §5)
 ```
@@ -188,7 +188,7 @@ flowchart LR
     H3 --> H4[H4 · Smartphone mínimo]
     H3 --> H5[H5 · Reloj mínimo]
     H3 --> H6[H6 · TV mínima]
-    H4 & H5 & H6 --> DM{{🎬 Demo mínima<br/>D1→D5}}
+    H4 & H5 & H6 --> DM{{Demo mínima<br/>D1→D5}}
     DM --> H7[H7 · Funciones S]
     H7 --> H8[H8 · Funciones C<br/>y simbología]
     H8 --> H9[H9 · Calidad y<br/>ensayo de demo]
@@ -270,7 +270,7 @@ para emparejarse y recibir asignaciones.
 - **Salida:** en el emulador de Android TV se ve toda la demo en tiempo real, sin tocar nada.
 - **Requisitos:** CU-17, CU-18; RF-50…53, 55, 57; RNF-12.
 
-#### 🎬 Demo mínima
+#### Hito: demo mínima
 **Criterio:** la demostración de la rúbrica (D1→D5) funciona de extremo a
 extremo en la topología real de 4 máquinas (o en la máquina única), con las
 tres pantallas actualizándose en tiempo real.
@@ -313,13 +313,13 @@ tres pantallas actualizándose en tiempo real.
 | 3.2 Asignación (M) | H2 + H4 |
 | 3.3 Misión y etapas (M) | H2 + H5 |
 | 3.4 Ubicación (M) | H2 + H5 |
-| 3.5 Apoyo (M) | **H7** ⚠️ |
+| 3.5 Apoyo (M) | **H7** (ver nota) |
 | 3.6 Centro de operaciones (M) | H3 + H6 |
 | 3.7 Historial y tiempos (M) | H2 + H4 |
 | 3.8 Recursos públicos (cartografía M) | H4 + H6 |
 | 3.9 Usuarios y acceso (M) | H2 + H4/H5/H6 |
 
-⚠️ **Observación:** la solicitud de apoyo (RF-40…42) es de prioridad **M**
+**Observación:** la solicitud de apoyo (RF-40…42) es de prioridad **M**
 porque la rúbrica la pide para el reloj (RUB-W3), pero **no forma parte del
 guion de la demo** (D1–D5). Por eso está en H7, después de la demo mínima, y
 **no se recorta**. H7 no es opcional: completa lo que la rúbrica exige.
@@ -337,7 +337,7 @@ Un hito se considera terminado cuando cumple todo esto (CLAUDE.md §5, §8):
 
 | # | Decisión | Propuesta |
 |---|---|---|
-| G-01 | Monorepo sobre **tu esqueleto**: `apps/`, `backend/`, `shared/`, `infrastructure/`, `docs/`; única carpeta nueva en la raíz: `experiments/` | ✅ Aprobado (2026-12-09) |
+| G-01 | Monorepo sobre **tu esqueleto**: `apps/`, `backend/`, `shared/`, `infrastructure/`, `docs/`; única carpeta nueva en la raíz: `experiments/` | Aprobado (2026-12-09) |
 | G-02 | `shared/contracts/` como carpeta y no como paquete npm | Sí, a confirmar con VT-06 |
 | G-03 | npm workspaces, sin pnpm ni Turborepo | Sí |
 | G-04 | `apps/` como raíz de un solo proyecto Gradle: `:mobile`, `:smartwatch`, `:smart-tv:android-shell`, `:core:{model,network,sync}` | Sí |
@@ -347,8 +347,8 @@ Un hito se considera terminado cuando cumple todo esto (CLAUDE.md §5, §8):
 | G-06 | Pruebas del backend con `node --test`, sin otro ejecutor | Sí |
 | G-07 | Hoja de ruta H0…H9 con **demo mínima** antes de ampliar | Sí |
 | G-08 | Nueva verificación VT-06 (importar `shared/contracts/` desde backend y TV web) | Sí |
-| G-09 | Convenciones de git de A.5 | Tú decides |
-| G-10 | Al cerrar la Fase 1: índice de `docs/` en el README y `CLAUDE.md` actualizado a la Fase 2 | Lo hago solo con tu aprobación |
+| G-09 | Convenciones de git de A.5 | Aprobado (2026-12-09) |
+| G-10 | Al cerrar la Fase 1: índice de `docs/` en el README y `CLAUDE.md` actualizado a la Fase 2 | Aprobado y hecho (2026-12-09) |
 
 ## Fuentes
 

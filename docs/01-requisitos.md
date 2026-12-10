@@ -163,6 +163,7 @@ stateDiagram-v2
     Aceptado --> Cancelado: Administrador
     EnCamino --> Cancelado: Administrador
     EnSitio --> Cancelado: Administrador
+    Controlado --> Cancelado: Administrador
     Cerrado --> [*]
     Cancelado --> [*]
 ```
@@ -205,7 +206,7 @@ stateDiagram-v2
 | Fuera de servicio | No asignable | Brigadista (RF-25) |
 
 Adicionalmente, la TV muestra como **sin conexión** a un brigadista cuya última
-ubicación tenga más de N segundos de antigüedad. Este dato se **calcula** y no
+ubicación tenga más de N segundos de antigüedad, con **N = 60** (aprobado en H2.3, 2026-12-09). Este dato se **calcula** y no
 se guarda como disponibilidad.
 
 ## 6. Requisitos no funcionales

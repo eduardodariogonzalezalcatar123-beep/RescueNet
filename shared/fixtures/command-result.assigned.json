@@ -1,0 +1,67 @@
+{
+  "changed": true,
+  "incident": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "folio": "INC-000001",
+    "typeCode": "FIRE",
+    "priorityCode": "HIGH",
+    "stage": "ASSIGNED",
+    "stageChangedAt": "2026-12-09T12:00:09.000Z",
+    "location": {
+      "latitude": 19.4326,
+      "longitude": -99.1332,
+      "reference": "Frente a la entrada principal"
+    },
+    "createdAt": "2026-12-09T12:00:06.000Z",
+    "version": 2,
+    "assignedBrigadist": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "callSign": "B-01",
+      "displayName": "Brigadista B-01"
+    },
+    "pendingSupportCount": 0,
+    "description": "Simulación: humo visible en el segundo piso de un edificio de oficinas",
+    "createdBy": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "displayName": "Coordinación (ejemplo)"
+    },
+    "assignment": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "brigadist": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "callSign": "B-01",
+        "displayName": "Brigadista B-01",
+        "availability": "ON_MISSION",
+        "availabilityChangedAt": "2026-12-09T12:00:09.000Z",
+        "version": 3,
+        "lastLocation": {
+          "latitude": 19.4361,
+          "longitude": -99.1402,
+          "accuracyM": 10,
+          "source": "SIMULATED",
+          "receivedAt": "2026-12-09T12:00:04.000Z"
+        },
+        "online": true,
+        "activeIncidentId": "00000000-0000-4000-8000-000000000005"
+      },
+      "status": "ACTIVE",
+      "assignedAt": "2026-12-09T12:00:09.000Z",
+      "acceptedAt": null,
+      "endedAt": null,
+      "rejectionReason": null
+    },
+    "timings": {
+      "assignmentSeconds": 0,
+      "responseSeconds": null,
+      "travelSeconds": null,
+      "onSiteSeconds": null,
+      "totalSeconds": null,
+      "stageEnteredAt": {
+        "ASSIGNED": "2026-12-09T12:00:09.000Z",
+        "REGISTERED": "2026-12-09T12:00:06.000Z"
+      }
+    },
+    "supportRequests": []
+  },
+  "serverTime": "2026-12-09T12:00:11.000Z"
+}

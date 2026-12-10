@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en compilaciones de depuración: pantallas de verificación de la Fase 2. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- VT-04. Se abre con:
+             adb shell am start -n com.rescuenet.tv/.vt.Vt04Activity -e url http://<IP>:5174/ -->
+        <activity
+            android:name=".vt.Vt04Activity"
+            android:exported="true"
+            android:screenOrientation="landscape" />
+    </application>
+</manifest>

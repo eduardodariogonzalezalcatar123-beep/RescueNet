@@ -1,0 +1,14 @@
+# El contexto de construcción es la raíz del repositorio: solo debe entrar
+# lo que la imagen del backend necesita.
+**/node_modules
+.git
+.claude
+CLAUDE.md
+docs
+apps
+experiments
+infrastructure
+**/.env
+**/.env.*
+**/*.test.ts
+backend/tests

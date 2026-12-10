@@ -15,25 +15,25 @@ justificada en un **ADR** (*Architecture Decision Record*) dentro de
 
 | ADR | Decisión | Estado |
 |---|---|---|
-| [001](adr/ADR-001-monolito-modular.md) | Backend como **monolito modular** | ✅ Aceptado (M-01, E3) |
-| [002](adr/ADR-002-comunicacion-rest-socketio.md) | **Acciones por REST**, avisos por Socket.IO, ubicación por REST, **foto inicial + eventos** con resincronización propia | ✅ Aceptado |
-| [003](adr/ADR-003-conectividad-reloj.md) | Reloj **independiente** conectado directo al backend; **sesión de servicio** con *Ongoing Activity* para recibir asignaciones | ✅ Aceptado |
-| [004](adr/ADR-004-autenticacion.md) | Tokens opacos en BD; **emparejamiento por código** para reloj y TV | ✅ Aceptado |
-| [005](adr/ADR-005-lenguaje-runtime-backend.md) | Backend en **TypeScript** sobre **Node.js 26 LTS** y **Express 5** | ✅ Aceptado |
-| [006](adr/ADR-006-acceso-datos.md) | **SQL directo** con `pg` y migraciones en SQL | ✅ Aceptado |
-| [007](adr/ADR-007-validacion.md) | Validación con **Zod 4** como fuente única de esquemas | ✅ Aceptado |
-| [008](adr/ADR-008-cartografia.md) | Cartografía **OpenStreetMap** con **MapLibre** en smartphone y TV; sin mapa en el reloj | ✅ Aceptado |
-| [009](adr/ADR-009-entrega-smart-tv.md) | Interfaz de la TV en **React** servida por el backend; en el emulador de Android TV se muestra con una **app contenedora WebView** mínima | ✅ Aceptado (revisado) |
-| [010](adr/ADR-010-consistencia-concurrencia.md) | Bloqueo de fila en transacción, **versión por incidente** y comandos con **etapa destino explícita** (idempotencia) | ✅ Aceptado |
-| [011](adr/ADR-011-entorno-ejecucion.md) | Docker Compose en el servidor; **4 máquinas** en red local; corrección del desfase de reloj | ✅ Aceptado (revisado) |
+| [001](adr/ADR-001-monolito-modular.md) | Backend como **monolito modular** | Aceptado (M-01, E3) |
+| [002](adr/ADR-002-comunicacion-rest-socketio.md) | **Acciones por REST**, avisos por Socket.IO, ubicación por REST, **foto inicial + eventos** con resincronización propia | Aceptado |
+| [003](adr/ADR-003-conectividad-reloj.md) | Reloj **independiente** conectado directo al backend; **sesión de servicio** con *Ongoing Activity* para recibir asignaciones | Aceptado |
+| [004](adr/ADR-004-autenticacion.md) | Tokens opacos en BD; **emparejamiento por código** para reloj y TV | Aceptado |
+| [005](adr/ADR-005-lenguaje-runtime-backend.md) | Backend en **TypeScript** sobre **Node.js 26 LTS** y **Express 5** | Aceptado |
+| [006](adr/ADR-006-acceso-datos.md) | **SQL directo** con `pg` y migraciones en SQL | Aceptado |
+| [007](adr/ADR-007-validacion.md) | Validación con **Zod 4** como fuente única de esquemas | Aceptado |
+| [008](adr/ADR-008-cartografia.md) | Cartografía **OpenStreetMap** con **MapLibre** en smartphone y TV; sin mapa en el reloj | Aceptado |
+| [009](adr/ADR-009-entrega-smart-tv.md) | Interfaz de la TV en **React** servida por el backend; en el emulador de Android TV se muestra con una **app contenedora WebView** mínima | Aceptado (revisado) |
+| [010](adr/ADR-010-consistencia-concurrencia.md) | Bloqueo de fila en transacción, **versión por incidente** y comandos con **etapa destino explícita** (idempotencia) | Aceptado |
+| [011](adr/ADR-011-entorno-ejecucion.md) | Docker Compose en el servidor; **4 máquinas** en red local; corrección del desfase de reloj | Aceptado (revisado) |
 
 ## 2. C4 nivel 1 — Contexto
 
 ```mermaid
 flowchart TB
-    ADM([👤 Administrador])
-    BRG([👤 Brigadista])
-    OBS([👤 Observador])
+    ADM([Administrador])
+    BRG([Brigadista])
+    OBS([Observador])
 
     RN[[RescueNet<br/>Sistema de coordinación simulado]]
 
@@ -44,7 +44,7 @@ flowchart TB
     BRG -- acepta, avanza, pide apoyo, envía ubicación --> RN
     RN -- muestra panorama --> OBS
     RN -- solicita teselas de mapa --> OSM
-    RN -. ❌ NUNCA .-> REAL
+    RN -. NUNCA .-> REAL
 ```
 
 La única dependencia externa son las **teselas del mapa**. No hay integración
@@ -56,14 +56,14 @@ de texto fijo.
 ```mermaid
 flowchart TB
     subgraph Dispositivos
-        PH["📱 App Smartphone<br/><i>Kotlin · Jetpack Compose</i><br/>Administrador"]
+        PH["App Smartphone<br/><i>Kotlin · Jetpack Compose</i><br/>Administrador"]
         WA["⌚ App Smartwatch<br/><i>Kotlin · Compose for Wear OS</i><br/>Brigadista · independiente"]
-        TVB["📺 Android TV: app contenedora WebView<br/>que muestra la interfaz <i>React · TypeScript</i><br/>Observador"]
+        TVB["Android TV: app contenedora WebView<br/>que muestra la interfaz <i>React · TypeScript</i><br/>Observador"]
     end
 
     subgraph Servidor["Docker Compose"]
-        BE["⚙️ Backend<br/><i>Node.js 26 · Express 5 · Socket.IO · TypeScript</i><br/>Monolito modular<br/>+ sirve la app web de la TV"]
-        DB[("🗄️ PostgreSQL<br/>Fuente de verdad")]
+        BE["Backend<br/><i>Node.js 26 · Express 5 · Socket.IO · TypeScript</i><br/>Monolito modular<br/>+ sirve la app web de la TV"]
+        DB[("PostgreSQL<br/>Fuente de verdad")]
     end
 
     OSM[(Teselas OSM)]
@@ -132,7 +132,7 @@ sequenceDiagram
     API-->>C: estado completo + versiones
     Note over C: aplica la foto; desde aquí,<br/>aplica eventos con versión > la conocida
     RT-->>C: eventos…
-    Note over C,RT: ⚡ corte de red
+    Note over C,RT: corte de red
     C->>C: muestra "Sin conexión", deshabilita acciones
     C->>RT: reconexión automática (backoff)
     C->>API: GET foto inicial otra vez
@@ -171,15 +171,15 @@ Topología definida por el responsable del proyecto: **4 máquinas** en la misma
 ```mermaid
 flowchart LR
     subgraph LAN["Red local · router propio recomendado"]
-        subgraph M1["💻 M1 · Servidor (IP fija)"]
+        subgraph M1["M1 · Servidor (IP fija)"]
             subgraph DC["Docker Compose"]
                 BE[backend :3000<br/>+ app TV en /tv]
                 PG[(postgres<br/>sin puerto publicado)]
             end
         end
-        M2["💻 M2 · Emulador Android TV<br/>app contenedora WebView"]
-        M3["💻 M3 · Emulador Wear OS<br/>sin teléfono emparejado"]
-        PH["📱 Teléfono físico<br/>Administrador · GPS real"]
+        M2["M2 · Emulador Android TV<br/>app contenedora WebView"]
+        M3["M3 · Emulador Wear OS<br/>sin teléfono emparejado"]
+        PH["Teléfono físico<br/>Administrador · GPS real"]
     end
 
     M2 -- "http://IP-M1:3000/tv" --> BE

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en compilaciones de depuración: pantallas de verificación de la Fase 2. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- VT-03. En H5 pasan al manifiesto principal con el servicio real (ADR-003). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application>
+        <!-- VT-02. Se abre con:
+             adb shell am start -n com.rescuenet.watch/.vt.Vt02Activity -e server http://<IP>:3000 -->
+        <activity
+            android:name=".vt.Vt02Activity"
+            android:exported="true" />
+
+        <!-- VT-03. Se abre con:
+             adb shell am start -n com.rescuenet.watch/.vt.Vt03Activity -e server http://<IP>:3000 -->
+        <activity
+            android:name=".vt.Vt03Activity"
+            android:exported="true" />
+
+        <service
+            android:name=".vt.Vt03Service"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+    </application>
+</manifest>

@@ -1,6 +1,6 @@
 # ADR-001 — Backend como monolito modular
 
-**Estado:** ✅ Aceptado (2026-12-09, decisión M-01 en E3)
+**Estado:** Aceptado (2026-12-09, decisión M-01 en E3)
 
 ## Contexto
 
@@ -25,6 +25,6 @@ con estas reglas:
 
 ## Consecuencias
 
-- ✅ Asignar, aceptar y cerrar son transacciones ACID locales.
-- ✅ El bus interno puede ser un emisor de eventos en memoria (M-03).
-- ⚠️ Escalar a varios procesos obligaría a añadir un adaptador de Socket.IO (p. ej. Redis) y un bus distribuido. Queda documentado en E8, fuera de alcance.
+- **Ventaja:** Asignar, aceptar y cerrar son transacciones ACID locales.
+- **Ventaja:** El bus interno puede ser un emisor de eventos en memoria (M-03).
+- **Atención:** Escalar a varios procesos obligaría a añadir un adaptador de Socket.IO (p. ej. Redis) y un bus distribuido. Queda documentado en E8, fuera de alcance.

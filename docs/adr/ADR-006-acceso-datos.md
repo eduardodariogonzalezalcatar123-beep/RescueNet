@@ -1,6 +1,6 @@
 # ADR-006 — Acceso a datos: SQL directo con `pg` y migraciones en SQL
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -39,6 +39,6 @@ justifica una extensión que complica la imagen de Docker.
 
 ## Consecuencias
 
-- ✅ El esquema en SQL es exactamente el modelo de E5, sin traducción.
-- ✅ Los bloqueos y transacciones son explícitos y fáciles de revisar.
-- ⚠️ Los resultados de las consultas se tipan a mano. Se mitiga con funciones de mapeo por repositorio y pruebas de integración contra PostgreSQL real.
+- **Ventaja:** El esquema en SQL es exactamente el modelo de E5, sin traducción.
+- **Ventaja:** Los bloqueos y transacciones son explícitos y fáciles de revisar.
+- **Atención:** Los resultados de las consultas se tipan a mano. Se mitiga con funciones de mapeo por repositorio y pruebas de integración contra PostgreSQL real.

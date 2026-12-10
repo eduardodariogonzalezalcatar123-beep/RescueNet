@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VT-04 · WebView + MapLibre (simulación)</title>
+    <style>
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #111; color: #eee; }
+      body { display: grid; grid-template-columns: 1fr 34rem; }
+      #map { height: 100%; }
+      #report { padding: 1.5rem; font-size: 1.1rem; overflow: auto; }
+      #report dt { font-weight: 600; margin-top: .8rem; }
+      #report dd { margin: 0; word-break: break-word; }
+      .ok { color: #7bd88f; } .fail { color: #ff6b6b; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <section id="report">
+      <h1>VT-04</h1>
+      <p>SIMULACIÓN: no contacta servicios de emergencia reales.</p>
+      <dl id="results"></dl>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # ADR-003 — Conectividad del reloj y sesión de servicio
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -14,8 +14,8 @@
 
 | Opción | Descripción | Evaluación |
 |---|---|---|
-| **A. Independiente** | El reloj habla HTTP/WebSocket directo con el backend | ✅ No depende de otra app |
-| B. Data Layer API | El reloj habla con una app compañera en el teléfono, que reenvía al backend | ❌ El teléfono del proyecto es del administrador; habría que crear una tercera app compañera para el brigadista |
+| **A. Independiente** | El reloj habla HTTP/WebSocket directo con el backend | A favor: No depende de otra app |
+| B. Data Layer API | El reloj habla con una app compañera en el teléfono, que reenvía al backend | En contra: El teléfono del proyecto es del administrador; habría que crear una tercera app compañera para el brigadista |
 
 **Se elige A.** Ser independiente **no** significa "sin teléfono". Según la guía
 oficial, cuando el reloj tiene Bluetooth con un teléfono emparejado, su tráfico
@@ -66,11 +66,11 @@ Cada punto se envía con su `source` para no confundir datos simulados con reale
 
 ## Consecuencias
 
-- ✅ Cumple CU-10 (vibración ante asignación) sin servicios externos.
-- ✅ El brigadista ve en la esfera que está "en servicio", y eso le recuerda que comparte ubicación (privacidad, RNF-09).
-- ⚠️ La batería se desgasta durante el turno. Se mitiga con intervalos configurables y se mide en la Fase 2 con `dumpsys batterystats`, como sugiere la guía [3].
-- ⚠️ La API de *Ongoing Activity* está en la biblioteca `androidx.wear:wear-ongoing`. Es una dependencia oficial de Jetpack, menor.
-- ⚠️ En la demo, el reloj es un **emulador en una máquina distinta del servidor** y sin teléfono emparejado (ADR-011). Hay que verificar en la primera tarea de la Fase 2 que el emulador de Wear OS llega a la IP del servidor en la red local. La documentación indica que el emulador sale a la red a través de su anfitrión [4], pero no lo confirmé para Wear OS en modo independiente. Va como riesgo en E8.
+- **Ventaja:** Cumple CU-10 (vibración ante asignación) sin servicios externos.
+- **Ventaja:** El brigadista ve en la esfera que está "en servicio", y eso le recuerda que comparte ubicación (privacidad, RNF-09).
+- **Atención:** La batería se desgasta durante el turno. Se mitiga con intervalos configurables y se mide en la Fase 2 con `dumpsys batterystats`, como sugiere la guía [3].
+- **Atención:** La API de *Ongoing Activity* está en la biblioteca `androidx.wear:wear-ongoing`. Es una dependencia oficial de Jetpack, menor.
+- **Atención:** En la demo, el reloj es un **emulador en una máquina distinta del servidor** y sin teléfono emparejado (ADR-011). Hay que verificar en la primera tarea de la Fase 2 que el emulador de Wear OS llega a la IP del servidor en la red local. La documentación indica que el emulador sale a la red a través de su anfitrión [4], pero no lo confirmé para Wear OS en modo independiente. Va como riesgo en E8.
 
 ## Fuentes
 

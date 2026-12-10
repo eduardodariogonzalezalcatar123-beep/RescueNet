@@ -17,6 +17,7 @@ npm-debug.log*
 
 # ── Android / Gradle (mobile, smartwatch, app de TV) ──
 .gradle/
+.kotlin/
 local.properties
 captures/
 .externalNativeBuild/

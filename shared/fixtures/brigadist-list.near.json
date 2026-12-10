@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "callSign": "B-01",
+      "displayName": "Brigadista B-01",
+      "availability": "AVAILABLE",
+      "availabilityChangedAt": "2026-12-09T12:00:02.000Z",
+      "version": 2,
+      "lastLocation": {
+        "latitude": 19.4361,
+        "longitude": -99.1402,
+        "accuracyM": 10,
+        "source": "SIMULATED",
+        "receivedAt": "2026-12-09T12:00:04.000Z"
+      },
+      "online": true,
+      "activeIncidentId": null,
+      "distanceMeters": 831
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "callSign": "B-02",
+      "displayName": "Brigadista B-02",
+      "availability": "AVAILABLE",
+      "availabilityChangedAt": "2026-12-09T12:00:00.000Z",
+      "version": 1,
+      "lastLocation": null,
+      "online": false,
+      "activeIncidentId": null
+    }
+  ],
+  "serverTime": "2026-12-09T12:00:08.000Z"
+}

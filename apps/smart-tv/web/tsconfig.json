@@ -1,0 +1,26 @@
+{
+  // Solo comprobación de tipos: Vite compila por su cuenta (ADR-009).
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx",
+
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+
+    // Alias hacia los contratos compartidos (docs/09 §A.3). Debe coincidir con vite.config.ts.
+    "paths": {
+      "@contracts/*": ["../../../shared/contracts/*"]
+    }
+  },
+  "include": ["src"]
+}

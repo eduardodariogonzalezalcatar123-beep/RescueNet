@@ -1,6 +1,6 @@
 # ADR-008 — Cartografía: OpenStreetMap con MapLibre
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -27,11 +27,11 @@ respetando su política de uso [1]:
 
 | Cliente | Opción | Evaluación |
 |---|---|---|
-| Smartphone | osmdroid | ❌ **Repositorio archivado** el 20/11/2024 [3]: sin mantenimiento |
-| Smartphone | **MapLibre Native Android** | ✅ Activo; versiones publicadas en Maven Central en 2026 [4] |
-| Smartphone | Google Maps SDK | ❌ Requiere clave y facturación (ver arriba) |
+| Smartphone | osmdroid | En contra: **Repositorio archivado** el 20/11/2024 [3]: sin mantenimiento |
+| Smartphone | **MapLibre Native Android** | A favor: Activo; versiones publicadas en Maven Central en 2026 [4] |
+| Smartphone | Google Maps SDK | En contra: Requiere clave y facturación (ver arriba) |
 | TV | Leaflet | Simple y ligero; solo ráster |
-| TV | **MapLibre GL JS** | ✅ Misma familia que en Android: **mismo estilo JSON** y misma simbología en ambos mapas (RF-71) |
+| TV | **MapLibre GL JS** | A favor: Misma familia que en Android: **mismo estilo JSON** y misma simbología en ambos mapas (RF-71) |
 
 **Se elige MapLibre en ambos.** Un único **archivo de estilo** con fuente ráster
 de OSM, capas e íconos se comparte entre smartphone y TV.
@@ -50,15 +50,15 @@ compatibilidad [5]. Propuesta: usar MapLibre Native directamente dentro de un
 
 ## Consecuencias
 
-- ✅ Sin claves, sin facturación, sin cuentas.
-- ✅ Misma apariencia de mapa en smartphone y TV.
-- ⚠️ Dependencia de la disponibilidad del servidor público de OSM durante la demo. Se mitiga con la URL configurable; el riesgo va en E8.
-- ⚠️ MapLibre Native es una dependencia **grande**. Se justifica porque la única alternativa abierta mantenida, osmdroid, está archivada.
+- **Ventaja:** Sin claves, sin facturación, sin cuentas.
+- **Ventaja:** Misma apariencia de mapa en smartphone y TV.
+- **Atención:** Dependencia de la disponibilidad del servidor público de OSM durante la demo. Se mitiga con la URL configurable; el riesgo va en E8.
+- **Atención:** MapLibre Native es una dependencia **grande**. Se justifica porque la única alternativa abierta mantenida, osmdroid, está archivada.
 
 ## Fuentes
 
 1. OSMF, *Tile Usage Policy*: https://operations.osmfoundation.org/policies/tiles/
 2. OSM Wiki, *Blocked tiles*: https://wiki.openstreetmap.org/wiki/Blocked_applications
 3. OSM Wiki, *Osmdroid* (estado del repositorio): https://wiki.openstreetmap.org/wiki/Osmdroid
-4. Maven Central, *org.maplibre.gl:android-sdk*: https://central.sonatype.com/artifact/org.maplibre.gl/android-sdk/2026.10.19-globe
+4. Maven Central, *org.maplibre.gl:android-sdk*: https://central.sonatype.com/artifact/org.maplibre.gl/android-sdk/13.8.0 (línea principal 13.x con versionado semántico; se usa 13.8.0. Las versiones `-AAAA.MM.D-globe` son otra línea, sin documentación de estabilidad. Corregido en H1.7, aprobado 2026-12-09)
 5. MapLibre Compose, *Roadmap*: https://maplibre.org/maplibre-compose/roadmap/

@@ -1,0 +1,49 @@
+# RescueNet: backend + PostgreSQL (ADR-011).
+#
+# Uso (desde la raíz del repositorio):
+#   cp infrastructure/docker/.env.example infrastructure/docker/.env   # y editar
+#   npm run stack:up        # construir y levantar
+#   npm run stack:down      # detener
+name: rescuenet
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rescuenet}
+      POSTGRES_USER: ${POSTGRES_USER:-rescuenet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en infrastructure/docker/.env}
+    volumes:
+      # Desde PostgreSQL 18 la imagen oficial espera el volumen en /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Solo en 127.0.0.1: accesible para pruebas y semillas desde este equipo,
+    # NO desde la red local (decisión H2-C).
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      # Puntos de verificación de la Fase 2 (Socket.IO /vt). Desactivados por defecto.
+      RESCUENET_VERIFICATIONS: ${RESCUENET_VERIFICATIONS:-false}
+      # La usará el backend a partir de H2 (ADR-006).
+      DATABASE_URL: postgres://${POSTGRES_USER:-rescuenet}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rescuenet}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

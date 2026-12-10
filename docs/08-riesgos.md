@@ -20,7 +20,7 @@ antes de construir sobre ellos.
 | ID | Riesgo | P | I | Exp. | Verificación |
 |---|---|---|---|---|---|
 | RSK-01 | La red del lugar de la demo impide que los dispositivos se vean entre sí | 2 | 3 | **6** | VT-01 |
-| RSK-02 | **No hay internet** en el lugar de la demo, así que no cargan las teselas del mapa | 1 | 2 | 2 | ✅ Confirmado: **habrá internet** (§4) |
+| RSK-02 | **No hay internet** en el lugar de la demo, así que no cargan las teselas del mapa | 1 | 2 | 2 | Confirmado: **habrá internet** (§4) |
 | RSK-03 | El alcance (5 componentes) no cabe en el tiempo disponible, con fecha y equipo sin definir | 3 | 3 | **9** | Hoja de ruta E9 |
 | RSK-04 | El reloj deja de recibir asignaciones o de enviar ubicación en segundo plano | 2 | 3 | **6** | VT-03 |
 | RSK-05 | El cliente Java de Socket.IO falla con el servidor actual o en Android moderno | 1 | 3 | 3 | VT-02 |

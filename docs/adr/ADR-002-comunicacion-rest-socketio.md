@@ -1,6 +1,6 @@
 # ADR-002 — Acciones por REST, avisos por Socket.IO y sincronización por foto inicial + eventos
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -28,7 +28,7 @@
 | Disponible | 60 s | Coincide con la recomendación de Wear OS de pedir ubicación **no más de una vez por minuto**, con prioridad de precisión equilibrada para ahorrar batería [1] |
 | Fuera de servicio | No se envía | P-06 |
 
-⚠️ Los 15 s en misión **contradicen a propósito** la recomendación de batería
+**Atención:** los 15 s en misión **contradicen a propósito** la recomendación de batería
 de Wear OS, porque priorizan la demo. El valor es configurable.
 
 ## Decisión 2 — Socket.IO solo del servidor al cliente
@@ -87,10 +87,10 @@ hora de la máquina de la TV esté mal.
 
 ## Consecuencias
 
-- ✅ Un único camino de escritura y de validación.
-- ✅ Las desconexiones largas se resuelven igual que las cortas.
-- ⚠️ Cada rol necesita un endpoint de foto inicial (E6).
-- ⚠️ El cliente debe guardar en espera los eventos que lleguen durante la carga de la foto. Es lógica pequeña y se compartirá en el módulo `core/sync` de Kotlin.
+- **Ventaja:** Un único camino de escritura y de validación.
+- **Ventaja:** Las desconexiones largas se resuelven igual que las cortas.
+- **Atención:** Cada rol necesita un endpoint de foto inicial (E6).
+- **Atención:** El cliente debe guardar en espera los eventos que lleguen durante la carga de la foto. Es lógica pequeña y se compartirá en el módulo `core/sync` de Kotlin.
 
 ## Fuentes
 

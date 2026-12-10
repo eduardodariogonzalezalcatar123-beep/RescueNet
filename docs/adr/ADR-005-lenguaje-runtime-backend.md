@@ -1,6 +1,6 @@
 # ADR-005 — TypeScript, Node.js 26 LTS y Express 5 en el backend
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -45,9 +45,9 @@ CLAUDE.md §7.
 
 ## Consecuencias
 
-- ✅ Tipos compartidos backend↔TV (ver E9 para la ubicación del paquete).
-- ✅ Sin *bundler* ni transpilador en el backend.
-- ⚠️ El equipo debe conocer la restricción de sintaxis borrable. Se configura `erasableSyntaxOnly` en `tsconfig` para que `tsc` la haga cumplir.
+- **Ventaja:** Tipos compartidos backend↔TV (ver E9 para la ubicación del paquete).
+- **Ventaja:** Sin *bundler* ni transpilador en el backend.
+- **Atención:** El equipo debe conocer la restricción de sintaxis borrable. Se configura `erasableSyntaxOnly` en `tsconfig` para que `tsc` la haga cumplir.
 
 ## Fuentes
 

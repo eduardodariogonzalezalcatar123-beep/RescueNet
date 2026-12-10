@@ -1,6 +1,6 @@
 # ADR-004 — Autenticación y emparejamiento de dispositivos
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -75,11 +75,11 @@ sequenceDiagram
 
 ## Consecuencias
 
-- ✅ Cero contraseñas en el reloj o la TV; revocación inmediata.
-- ✅ Sin dependencias de autenticación en el backend.
-- ⚠️ El emparejamiento requiere un administrador presente, aceptable en la demo.
-- ⚠️ Los códigos deben **caducar**, ser de un solo uso y limitarse por intentos, para que no se puedan adivinar por fuerza bruta. Va en E6 y E8.
-- ⚠️ Sin HTTPS en la red local, el token viaja en claro. Es aceptable en una demo simulada en red local; se documenta en E8.
+- **Ventaja:** Cero contraseñas en el reloj o la TV; revocación inmediata.
+- **Ventaja:** Sin dependencias de autenticación en el backend.
+- **Atención:** El emparejamiento requiere un administrador presente, aceptable en la demo.
+- **Atención:** Los códigos deben **caducar**, ser de un solo uso y limitarse por intentos, para que no se puedan adivinar por fuerza bruta. Va en E6 y E8.
+- **Atención:** Sin HTTPS en la red local, el token viaja en claro. Es aceptable en una demo simulada en red local; se documenta en E8.
 
 ## Fuentes
 

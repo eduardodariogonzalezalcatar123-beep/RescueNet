@@ -1,0 +1,16 @@
+{
+  "type": "/problems/validation-failed",
+  "title": "Datos inválidos",
+  "status": 400,
+  "code": "VALIDATION_FAILED",
+  "errors": [
+    {
+      "path": "id",
+      "message": "Invalid UUID"
+    },
+    {
+      "path": "description",
+      "message": "Too small: expected string to have >=1 characters"
+    }
+  ]
+}

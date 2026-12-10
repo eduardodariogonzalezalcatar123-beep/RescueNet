@@ -1,0 +1,31 @@
+{
+  "name": "rescuenet",
+  "private": true,
+  "type": "module",
+  "description": "RescueNet: simulación académica de coordinación de protección civil",
+  "workspaces": [
+    "backend",
+    "apps/smart-tv/web"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test:contracts && npm test --workspaces --if-present",
+    "test:contracts": "node --test \"shared/**/*.test.ts\"",
+    "fixtures:generate": "node --env-file-if-exists=infrastructure/docker/.env backend/scripts/generate-fixtures.ts",
+    "vt04": "vite experiments/vt04 --host 0.0.0.0 --port 5174 --strictPort",
+    "stack:up": "docker compose -f infrastructure/docker/compose.yaml up --build -d",
+    "stack:down": "docker compose -f infrastructure/docker/compose.yaml down",
+    "stack:logs": "docker compose -f infrastructure/docker/compose.yaml logs -f",
+    "db:seed": "node --env-file=infrastructure/docker/.env backend/seeds/demo.ts",
+    "demo:http": "node --env-file-if-exists=infrastructure/docker/.env infrastructure/scripts/demo-http.ts",
+    "demo:brigadist": "node infrastructure/scripts/demo-brigadist.ts"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.2"
+    }
+  }
+}

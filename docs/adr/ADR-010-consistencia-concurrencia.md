@@ -1,6 +1,6 @@
 # ADR-010 — Consistencia, concurrencia e idempotencia
 
-**Estado:** ✅ Aceptado (2026-12-09)
+**Estado:** Aceptado (2026-12-09)
 
 ## Contexto
 
@@ -66,6 +66,6 @@ el `id` (UUID), o una clave de idempotencia **solo en ese endpoint**.
 
 ## Consecuencias
 
-- ✅ Los conflictos de CU-05 4a, CU-11 2a y CU-13 3b devuelven 409 con el estado actual, y el cliente se actualiza.
-- ✅ Los reintentos son seguros sin infraestructura extra.
-- ⚠️ La disciplina de bloquear "incidente → brigadista" en orden fijo se documenta y se cubre con pruebas.
+- **Ventaja:** Los conflictos de CU-05 4a, CU-11 2a y CU-13 3b devuelven 409 con el estado actual, y el cliente se actualiza.
+- **Ventaja:** Los reintentos son seguros sin infraestructura extra.
+- **Atención:** La disciplina de bloquear "incidente → brigadista" en orden fijo se documenta y se cubre con pruebas.

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17+ bloquea la red local a las apps con targetSdk 37 sin este permiso
+         (en tiempo de ejecución, grupo NEARBY_DEVICES). El servidor está en la LAN (ADR-011).
+         La pantalla de conexión lo pide antes de probar el servidor. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- allowBackup="false": el token de sesión cifrado no se copia a otros dispositivos
+         (su clave vive en el Keystore de este teléfono y no viaja con la copia). -->
+    <application
+        android:name=".RescueNetApplication"
+        android:allowBackup="false"
+        android:label="RescueNet Admin"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

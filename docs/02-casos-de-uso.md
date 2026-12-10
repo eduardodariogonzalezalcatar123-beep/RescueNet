@@ -8,7 +8,7 @@ Los casos de uso describen **qué** hace cada actor y **qué reglas** se aplican
 No describen pantallas ni tecnología. Los nombres de eventos que aparecen aquí
 son **provisionales**: el contrato definitivo se fija en E6 (REST) y E7 (Socket.IO).
 
-Marca 🎬 = caso de uso que forma parte del **guion de la demostración** (D1–D5).
+Marca "(demo)" = caso de uso que forma parte del **guion de la demostración** (D1–D5).
 
 ---
 
@@ -28,29 +28,29 @@ asignación, resincronizar). En el resto actúa como el "sistema bajo diseño".
 
 ```mermaid
 flowchart LR
-    ADM([👤 Administrador<br/>Smartphone])
-    BRG([👤 Brigadista<br/>Smartwatch])
-    OBS([👤 Observador<br/>Smart TV])
+    ADM([Administrador<br/>Smartphone])
+    BRG([Brigadista<br/>Smartwatch])
+    OBS([Observador<br/>Smart TV])
 
     subgraph RescueNet
         CU01[CU-01 Iniciar sesión]
-        CU02[CU-02 Registrar incidente 🎬]
+        CU02[CU-02 Registrar incidente (demo)]
         CU03[CU-03 Consultar incidentes]
-        CU04[CU-04 Ver detalle e historial 🎬]
-        CU05[CU-05 Asignar brigadista 🎬]
+        CU04[CU-04 Ver detalle e historial (demo)]
+        CU05[CU-05 Asignar brigadista (demo)]
         CU06[CU-06 Editar incidente]
         CU07[CU-07 Cancelar incidente]
-        CU08[CU-08 Cerrar incidente 🎬]
+        CU08[CU-08 Cerrar incidente (demo)]
         CU09[CU-09 Atender solicitud de apoyo]
-        CU10[CU-10 Recibir asignación 🎬]
-        CU11[CU-11 Aceptar misión 🎬]
+        CU10[CU-10 Recibir asignación (demo)]
+        CU11[CU-11 Aceptar misión (demo)]
         CU12[CU-12 Rechazar misión]
-        CU13[CU-13 Avanzar etapa 🎬]
+        CU13[CU-13 Avanzar etapa (demo)]
         CU14[CU-14 Reportar ubicación]
         CU15[CU-15 Solicitar apoyo]
         CU16[CU-16 Cambiar disponibilidad]
         CU17[CU-17 Abrir centro de operaciones]
-        CU18[CU-18 Monitorear operación 🎬]
+        CU18[CU-18 Monitorear operación (demo)]
         CU19[CU-19 Recibir alertas]
         CU20[CU-20 Consultar directorio y guías]
     end
@@ -69,23 +69,23 @@ formal, se puede redibujar en PlantUML más adelante.
 | CU | Nombre | Actor | Requisitos | Prio | Demo |
 |---|---|---|---|---|---|
 | CU-01 | Iniciar sesión | Administrador, Brigadista | RF-80, RF-81 | M | — |
-| CU-02 | Registrar incidente | Administrador | RF-01…04 | M | 🎬 D1 |
+| CU-02 | Registrar incidente | Administrador | RF-01…04 | M | D1 |
 | CU-03 | Consultar incidentes | Administrador | RF-05 | M | — |
-| CU-04 | Ver detalle e historial | Administrador | RF-06, RF-63, RF-64 | M | 🎬 D5 |
-| CU-05 | Asignar brigadista | Administrador | RF-10…15 | M | 🎬 D2 |
+| CU-04 | Ver detalle e historial | Administrador | RF-06, RF-63, RF-64 | M | D5 |
+| CU-05 | Asignar brigadista | Administrador | RF-10…15 | M | D2 |
 | CU-06 | Editar incidente | Administrador | RF-08 | S | — |
 | CU-07 | Cancelar incidente | Administrador | RF-07 | S | — |
-| CU-08 | Cerrar incidente | Administrador | RF-63, V-06 | M | 🎬 D5 |
+| CU-08 | Cerrar incidente | Administrador | RF-63, V-06 | M | D5 |
 | CU-09 | Atender solicitud de apoyo | Administrador | RF-43 | S | — |
-| CU-10 | Recibir asignación | Sistema → Brigadista | RF-20 | M | 🎬 D3 |
-| CU-11 | Aceptar misión | Brigadista | RF-21 | M | 🎬 D3 |
+| CU-10 | Recibir asignación | Sistema → Brigadista | RF-20 | M | D3 |
+| CU-11 | Aceptar misión | Brigadista | RF-21 | M | D3 |
 | CU-12 | Rechazar misión | Brigadista | RF-22 | S | — |
-| CU-13 | Avanzar etapa | Brigadista | RF-23, RF-24 | M | 🎬 D4 |
-| CU-14 | Reportar ubicación | Brigadista (automático) | RF-30…33 | M | 🎬 (implícito) |
+| CU-13 | Avanzar etapa | Brigadista | RF-23, RF-24 | M | D4 |
+| CU-14 | Reportar ubicación | Brigadista (automático) | RF-30…33 | M | (implícito) |
 | CU-15 | Solicitar apoyo | Brigadista | RF-40…42 | M | — |
 | CU-16 | Cambiar disponibilidad | Brigadista | RF-25 | S | — |
 | CU-17 | Abrir centro de operaciones | Observador | RF-82 | M | — |
-| CU-18 | Monitorear operación | Observador | RF-50…55, RF-57 | M | 🎬 D1–D5 |
+| CU-18 | Monitorear operación | Observador | RF-50…55, RF-57 | M | D1–D5 |
 | CU-19 | Recibir alertas | Administrador, Observador | RF-42, RF-56 | M | — |
 | CU-20 | Consultar directorio y guías | Administrador | RF-72, RF-73 | S/C | — |
 | CU-S1 | Resincronizar tras reconexión | Sistema (todos los clientes) | RNF-03, RNF-04 | M | — |
@@ -99,7 +99,7 @@ son **transversales**: los cumple cada caso que modifica un incidente (ver §5).
 Solo se detallan los casos del guion de la demo y los que tienen reglas no
 triviales. Los demás se describen en §4.12.
 
-### CU-02 Registrar incidente 🎬
+### CU-02 Registrar incidente (demo)
 
 | | |
 |---|---|
@@ -121,7 +121,7 @@ triviales. Los demás se describen en §4.12.
 - 6b. Sin conexión: la app avisa que no se pudo registrar y conserva el formulario para reintentar. **No** se guarda localmente como si estuviera registrado (RNF-02).
 - 7a. Si la prioridad es **Crítica**, además se dispara una alerta (CU-19).
 
-### CU-05 Asignar brigadista 🎬
+### CU-05 Asignar brigadista (demo)
 
 | | |
 |---|---|
@@ -145,7 +145,7 @@ triviales. Los demás se describen en §4.12.
 - 4b. El incidente ya no está en *Registrado* ni *Rechazado* (fue cancelado o asignado por otro administrador): se rechaza con conflicto.
 - 2a. No hay brigadistas disponibles: la app lo indica y no permite confirmar.
 
-### CU-10 Recibir asignación 🎬
+### CU-10 Recibir asignación (demo)
 
 | | |
 |---|---|
@@ -160,9 +160,9 @@ triviales. Los demás se describen en §4.12.
 
 **Alternativas**
 - 1a. **El reloj está desconectado o la app no está en primer plano.** La asignación ya está guardada en el servidor. Cuando el reloj se conecte, la obtiene al resincronizar (CU-S1).
-  ⚠️ Recibirla **con la app cerrada o la pantalla apagada** es un problema técnico abierto. Se analizará en E4 y E8 (servicio en primer plano o notificaciones *push*).
+  **Atención:** recibirla **con la app cerrada o la pantalla apagada** es un problema técnico abierto. Se analizará en E4 y E8 (servicio en primer plano o notificaciones *push*).
 
-### CU-11 Aceptar misión 🎬
+### CU-11 Aceptar misión (demo)
 
 | | |
 |---|---|
@@ -194,7 +194,7 @@ triviales. Los demás se describen en §4.12.
 
 **Lista de motivos `[PRO]`:** Ocupado / Demasiado lejos / Sin equipo adecuado / Otro.
 
-### CU-13 Avanzar etapa 🎬
+### CU-13 Avanzar etapa (demo)
 
 | | |
 |---|---|
@@ -222,7 +222,7 @@ etapa tocado por error? Propuesta: **no**. La confirmación del paso 2 lo
 previene, y deshacer complicaría los tiempos de atención. El administrador puede
 dejar una nota en la bitácora (ver P-02).
 
-### CU-08 Cerrar incidente 🎬
+### CU-08 Cerrar incidente (demo)
 
 | | |
 |---|---|
@@ -239,7 +239,7 @@ dejar una nota en la bitácora (ver P-02).
 **Alternativas**
 - 3a. El incidente no está en *Controlado*: se rechaza.
 
-### CU-04 Ver detalle e historial 🎬
+### CU-04 Ver detalle e historial (demo)
 
 **Actor:** Administrador. Muestra los datos del incidente, la etapa actual, el
 brigadista y su última ubicación (con antigüedad), la **bitácora cronológica** y
@@ -298,7 +298,7 @@ bitácora, el reloj del brigadista muestra "Apoyo atendido" y la alerta desapare
 de la TV. Con un solo brigadista por incidente (V-02), "atender" significa
 reconocer y gestionar fuera del sistema; no implica asignar más brigadistas.
 
-### CU-18 Monitorear operación 🎬
+### CU-18 Monitorear operación (demo)
 
 | | |
 |---|---|

@@ -1,0 +1,34 @@
+{
+  "id": "00000000-0000-4000-8000-000000000005",
+  "folio": "INC-000001",
+  "typeCode": "FIRE",
+  "priorityCode": "HIGH",
+  "stage": "REGISTERED",
+  "stageChangedAt": "2026-12-09T12:00:06.000Z",
+  "location": {
+    "latitude": 19.4326,
+    "longitude": -99.1332,
+    "reference": "Frente a la entrada principal"
+  },
+  "createdAt": "2026-12-09T12:00:06.000Z",
+  "version": 1,
+  "assignedBrigadist": null,
+  "pendingSupportCount": 0,
+  "description": "Simulación: humo visible en el segundo piso de un edificio de oficinas",
+  "createdBy": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "displayName": "Coordinación (ejemplo)"
+  },
+  "assignment": null,
+  "timings": {
+    "assignmentSeconds": null,
+    "responseSeconds": null,
+    "travelSeconds": null,
+    "onSiteSeconds": null,
+    "totalSeconds": null,
+    "stageEnteredAt": {
+      "REGISTERED": "2026-12-09T12:00:06.000Z"
+    }
+  },
+  "supportRequests": []
+}

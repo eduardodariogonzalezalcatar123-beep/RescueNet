@@ -1,0 +1,11 @@
+{
+  "serverTime": "2026-12-09T12:00:05.000Z",
+  "brigadistId": "00000000-0000-4000-8000-000000000004",
+  "lastLocation": {
+    "latitude": 19.4361,
+    "longitude": -99.1402,
+    "accuracyM": 10,
+    "source": "SIMULATED",
+    "receivedAt": "2026-12-09T12:00:04.000Z"
+  }
+}

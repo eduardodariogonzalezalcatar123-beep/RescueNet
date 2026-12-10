@@ -16,9 +16,9 @@ E4 con su ADR.
 ```mermaid
 flowchart TB
     subgraph Clientes
-        PH[📱 App Smartphone<br/>Administrador]
+        PH[App Smartphone<br/>Administrador]
         WA[⌚ App Smartwatch<br/>Brigadista]
-        TV[📺 App Smart TV<br/>Observador]
+        TV[App Smart TV<br/>Observador]
     end
 
     subgraph Backend["Backend (un proceso)"]
@@ -214,15 +214,15 @@ Hay tres candidatos. Se deciden en E4 y E9; aquí solo se identifican.
 
 | Capacidad | Smartphone | Smartwatch | Smart TV | Backend |
 |---|---|---|---|---|
-| Registrar, editar, cancelar, cerrar | ✍️ inicia | — | 👁 ve | ✅ decide y persiste |
-| Asignar | ✍️ inicia | 👁 recibe | 👁 ve | ✅ decide y persiste |
-| Aceptar, rechazar, avanzar etapa | 👁 ve | ✍️ inicia | 👁 ve | ✅ decide y persiste |
-| Ubicación del brigadista | 👁 ve | ✍️ envía | 👁 ve | ✅ guarda y difunde |
-| Solicitud de apoyo | ✍️ atiende | ✍️ solicita | 👁 ve | ✅ decide y persiste |
-| Disponibilidad | 👁 ve | ✍️ cambia | 👁 ve | ✅ decide y persiste |
-| Tiempos de atención | 👁 ve | — | 👁 ve (reloj local) | ✅ calcula |
-| Bitácora | 👁 ve | — | — | ✅ escribe |
-| Alertas | 👁 notifica | 📳 vibra (asignación) | 👁 destaca | ✅ origina el hecho |
+| Registrar, editar, cancelar, cerrar | Inicia | — | Ve | Decide y persiste |
+| Asignar | Inicia | Recibe | Ve | Decide y persiste |
+| Aceptar, rechazar, avanzar etapa | Ve | Inicia | Ve | Decide y persiste |
+| Ubicación del brigadista | Ve | Envía | Ve | Guarda y difunde |
+| Solicitud de apoyo | Atiende | Solicita | Ve | Decide y persiste |
+| Disponibilidad | Ve | Cambia | Ve | Decide y persiste |
+| Tiempos de atención | Ve | — | Ve (reloj local) | Calcula |
+| Bitácora | Ve | — | — | Escribe |
+| Alertas | Notifica | Vibra (asignación) | Destaca | Origina el hecho |
 
 ## 8. Decisiones de este entregable
 

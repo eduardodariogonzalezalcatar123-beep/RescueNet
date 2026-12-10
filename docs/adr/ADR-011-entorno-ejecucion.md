@@ -1,6 +1,6 @@
 # ADR-011 — Entorno de ejecución y red de la demostración
 
-**Estado:** ✅ Aceptado (2026-12-09) (revisado 2026-12-09: topología de **4 máquinas**)
+**Estado:** Aceptado (2026-12-09) (revisado 2026-12-09: topología de **4 máquinas**; revisado 2026-12-09 en H4: configuración de la URL y HTTP sin cifrar, decisiones 2 y 3)
 
 ## Contexto
 
@@ -45,7 +45,7 @@ flowchart LR
         M1["M1 · Servidor<br/>IP fija o reservada<br/>:3000"]
         M2["M2 · Emulador TV"]
         M3["M3 · Emulador Wear OS"]
-        PH["📱 Teléfono físico"]
+        PH["Teléfono físico"]
     end
     M2 -- "http://IP-M1:3000/tv" --> M1
     M3 -- "http://IP-M1:3000" --> M1
@@ -82,16 +82,23 @@ real. Lo verifica la prueba de red de la Fase 2.
 
 | Cliente | Cómo se configura |
 |---|---|
-| TV | No hace falta: la app se carga desde el servidor y usa el mismo origen (ADR-009) |
-| Teléfono físico | Valor por defecto en la compilación, **más un ajuste editable en la app**, para corregirlo en el lugar de la demo sin recompilar |
-| Wear OS | Valor por defecto en la compilación, más un ajuste editable en la app con teclado numérico para la IP. Solo se usa si la IP cambia |
+| TV | La app contenedora tiene la URL **fija en el código**, como valor de compilación; la página web usa el mismo origen (ADR-009). Si la IP cambia, se recompila |
+| Teléfono físico | **Pantalla de conexión** antes del login: IP o nombre y puerto, botón *Probar conexión* (`GET /health`, con resultado y tiempo) y memoria de la última dirección que funcionó. Así se corrige en el lugar de la demo sin recompilar, en una red que puede ser compleja |
+| Wear OS | URL **fija en el código**, como valor de compilación, sin ajuste en la app. Si la IP cambia, se recompila |
+
+*Revisión H4 (aprobada 2026-12-09):* antes, el reloj tenía un ajuste editable con teclado numérico y el teléfono un valor por defecto más un ajuste. Ahora solo el teléfono tiene formulario; el reloj y la TV la llevan en el código.
 
 ## Decisión 3 — HTTP sin cifrar en Android, restringido
 
 Android bloquea por defecto el tráfico HTTP sin cifrar en apps modernas.
 Para la demo en red local:
-- una *Network Security Config* que permita HTTP **solo** hacia los rangos o hosts de la red de la demo;
-- nunca HTTP sin cifrar de forma global.
+
+| App | Cómo se restringe el HTTP sin cifrar |
+|---|---|
+| Wear OS y app contenedora de la TV | *Network Security Config* que permite HTTP **solo** hacia los hosts fijos de la compilación (la IP del servidor y `10.0.2.2`) |
+| Teléfono | La *Network Security Config* de Android solo acepta hosts fijos, no rangos, y la IP se escribe en la app. Por eso el sistema permite HTTP y **la app restringe**: conecta directamente a IP privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) o a `localhost`; cualquier otra dirección exige una **confirmación explícita**, con el aviso de que el tráfico y la contraseña viajan sin cifrar fuera de la red local. El mapa usa HTTPS |
+
+*Revisión H4 (aprobada 2026-12-09):* la versión original pedía, para todas las apps, permitir HTTP solo hacia la red de la demo y nunca de forma global. En el teléfono eso era incompatible con escribir la IP en el lugar de la demo. La app solo se comunica con el servidor configurado.
 
 HTTPS en red local queda como mejora (E8).
 
@@ -111,10 +118,10 @@ No depende de que las máquinas tengan NTP configurado. Detalle en ADR-002.
 
 ## Consecuencias
 
-- ✅ El despliegue de la demo refleja un escenario realista: cada actor en su propio dispositivo.
-- ✅ Las dos topologías funcionan con el mismo código; solo cambia la configuración.
-- ⚠️ La demo depende de la red del lugar. Mitigación: router propio y una **lista de comprobación de red** en la guía de demostración (Fase 2).
-- ⚠️ La ubicación del emulador de Wear OS es simulada: modo simulado de la app (V-12) o controles del emulador. El teléfono físico usa **GPS real** para fijar incidentes en su posición actual (RF-02).
+- **Ventaja:** El despliegue de la demo refleja un escenario realista: cada actor en su propio dispositivo.
+- **Ventaja:** Las dos topologías funcionan con el mismo código; solo cambia la configuración.
+- **Atención:** La demo depende de la red del lugar. Mitigación: router propio y una **lista de comprobación de red** en la guía de demostración (Fase 2).
+- **Atención:** La ubicación del emulador de Wear OS es simulada: modo simulado de la app (V-12) o controles del emulador. El teléfono físico usa **GPS real** para fijar incidentes en su posición actual (RF-02).
 
 ## Fuentes
 

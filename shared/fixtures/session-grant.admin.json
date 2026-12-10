@@ -1,0 +1,12 @@
+{
+  "token": "token-de-ejemplo-normalizado",
+  "principal": {
+    "sessionId": "00000000-0000-4000-8000-000000000001",
+    "role": "ADMIN",
+    "deviceType": "PHONE",
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "displayName": "Coordinación (ejemplo)"
+    }
+  }
+}

@@ -202,8 +202,9 @@ Extiende `users` en relación 1:1. Solo existe para usuarios con `role = 'BRIGAD
 | `last_accuracy_m` | float8 | ≥ 0 | |
 | `last_location_source` | text | `GPS`, `NETWORK` o `SIMULATED` | V-12 |
 | `last_location_at` | timestamptz | Hora del servidor; sirve para calcular "sin conexión" | E1 §5 |
+| `last_location_recorded_at` | timestamptz | Hora del **dispositivo** del último punto aceptado; los puntos con `recordedAt` anterior se ignoran. Nula ⇔ `last_location_at` nula (migración `0003`, aprobada en H2.4) | E6 §4 |
 
-> **"Sin conexión" no se guarda:** se calcula como `now() − last_location_at > N s` (E1 §5).
+> **"Sin conexión" no se guarda:** se calcula como `now() − last_location_at > N s`, con N = 60 (E1 §5).
 
 ### 3.3 `sessions` (ADR-004)
 
@@ -338,14 +339,14 @@ CREATE UNIQUE INDEX one_active_assignment_per_brigadist
 | `event_type` | Cuándo | `details` |
 |---|---|---|
 | `INCIDENT_REGISTERED` | CU-02 | — |
-| `INCIDENT_UPDATED` | CU-06 | `{ field, old, new }` |
+| `INCIDENT_UPDATED` | CU-06 | `{ changes: [{ field, old, new }, …] }`: **una** entrada por edición aunque cambien varios campos (RT-01; aprobado en H3) |
 | `ASSIGNED` | CU-05 | `{ brigadistId, callSign }` |
 | `ACCEPTED` | CU-11 | — |
 | `REJECTED` | CU-12 | `{ reason }` |
 | `STAGE_CHANGED` | CU-13 | — |
 | `SUPPORT_REQUESTED` | CU-15 | `{ supportType }` |
 | `SUPPORT_RESOLVED` | CU-09 | `{ note? }` |
-| `NOTE_ADDED` | P-02 | `{ text }` |
+| `NOTE_ADDED` | P-02 | `{ noteId, text }`; `noteId` es el id que genera el cliente, para no duplicar la nota (aprobado en H2.3) |
 | `CLOSED` | CU-08 | `{ note? }` |
 | `CANCELLED` | CU-07 | `{ reason }` |
 
@@ -403,15 +404,15 @@ CREATE UNIQUE INDEX one_pending_support_per_type
 
 | Valor | Etiqueta | Activa |
 |---|---|---|
-| `REGISTERED` | Registrado | ✔ |
-| `ASSIGNED` | Asignado | ✔ |
-| `REJECTED` | Rechazado | ✔ |
-| `ACCEPTED` | Aceptado | ✔ |
-| `EN_ROUTE` | En camino | ✔ |
-| `ON_SITE` | En sitio | ✔ |
-| `CONTROLLED` | Controlado | ✔ |
-| `CLOSED` | Cerrado | ✖ |
-| `CANCELLED` | Cancelado | ✖ |
+| `REGISTERED` | Registrado | Sí |
+| `ASSIGNED` | Asignado | Sí |
+| `REJECTED` | Rechazado | Sí |
+| `ACCEPTED` | Aceptado | Sí |
+| `EN_ROUTE` | En camino | Sí |
+| `ON_SITE` | En sitio | Sí |
+| `CONTROLLED` | Controlado | Sí |
+| `CLOSED` | Cerrado | No |
+| `CANCELLED` | Cancelado | No |
 
 Las **transiciones** válidas no se codifican en la base de datos: viven en la
 máquina de estados pura del módulo `incidents` (M-05), que es la fuente única.
