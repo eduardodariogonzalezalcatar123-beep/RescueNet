@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTP sin cifrar en la app de la TV (ADR-011, decisión 3; revisión de H6-H, 2026-12-10).
+
+  La IP del servidor se escribe en la pantalla "Servidor" de la TV, y la Network Security
+  Config solo admite hosts fijos (no rangos). Por eso el sistema permite HTTP y la
+  restricción la hace la app (TvServerRules): solo IP privadas (10/8, 172.16/12, 192.168/16)
+  o localhost, sin excepción. Es la misma solución que el teléfono (revisión H4).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

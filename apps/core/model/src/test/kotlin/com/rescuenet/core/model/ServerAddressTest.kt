@@ -1,4 +1,4 @@
-package com.rescuenet.mobile.data
+package com.rescuenet.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

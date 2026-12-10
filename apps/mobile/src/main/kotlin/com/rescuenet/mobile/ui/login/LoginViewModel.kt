@@ -8,7 +8,7 @@ import com.rescuenet.core.network.ApiError
 import com.rescuenet.core.network.ApiResult
 import com.rescuenet.core.session.SessionStore
 import com.rescuenet.core.session.StoredSession
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.ui.ApiFactory
 import com.rescuenet.mobile.ui.common.describe
 import com.rescuenet.mobile.ui.mainScope

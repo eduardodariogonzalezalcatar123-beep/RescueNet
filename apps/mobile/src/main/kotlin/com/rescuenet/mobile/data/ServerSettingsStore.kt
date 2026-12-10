@@ -1,6 +1,7 @@
 package com.rescuenet.mobile.data
 
 import android.content.Context
+import com.rescuenet.core.model.ServerAddress
 
 /** El último servidor que respondió, para no escribirlo cada vez (ADR-011, H4-A). */
 data class SavedServer(

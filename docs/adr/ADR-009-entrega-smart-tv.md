@@ -60,3 +60,13 @@ app contenedora no hace falta.
 
 - **URL del servidor (H6-H):** la app contenedora **no** tiene pantalla para editar la URL. Se fija al compilar, como en el reloj (H5-A): `-Prescuenet.tvServerUrl`, por omisión `http://10.0.2.2:3000`, con una *Network Security Config* que solo permite ese host sin cifrar. Escribir una URL con el control remoto es incómodo, y para la demo en 4 máquinas basta compilar con la IP de M1.
 - **Decisión 2 implementada (H6.1):** el backend sirve la compilación en `/tv`, y la imagen de Docker la compila en una etapa previa (`docs/fase2/H6-tv.md`).
+
+## Revisión (2026-12-10): URL del servidor editable en la TV
+
+Aprobada por el usuario el 2026-12-10. **Sustituye la revisión H6-H anterior** en lo que toca a la URL del servidor.
+
+- **Motivo:** con la URL fijada al compilar, cada cambio de red (y cada máquina de la demo) obligaba a recompilar, y el botón *Run* de Android Studio la devolvía al valor por omisión.
+- **Decisión:** la app contenedora tiene una pantalla nativa **Servidor** (IP y puerto) que aparece la primera vez, desde **Cambiar servidor** en la pantalla de reintento y con la tecla Menú. La dirección se guarda en el dispositivo (`SharedPreferences`; no es un dato sensible).
+- **Validación compartida:** `ServerAddress` pasa del teléfono a `core:model` y la usan el teléfono y la TV. La TV solo admite la red local (IP privadas o `localhost`), sin la confirmación para otras direcciones que sí ofrece el teléfono.
+- **Network Security Config:** deja de generarse por host; es fija y permite HTTP sin cifrar, como en el teléfono (revisión H4). La restricción a la red local la hace la app. Riesgo aceptado RSK-10, sin cambios en su alcance: datos ficticios en una red local.
+- `-Prescuenet.tvServerUrl` se conserva solo como valor sugerido la primera vez (`BuildConfig.DEFAULT_SERVER_URL`).

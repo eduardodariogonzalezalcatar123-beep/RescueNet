@@ -16,7 +16,7 @@ import com.rescuenet.core.sync.ServerClock
 import com.rescuenet.core.sync.SyncStatus
 import com.rescuenet.core.sync.SyncView
 import com.rescuenet.core.sync.operations
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.ui.ApiFactory
 import com.rescuenet.mobile.ui.alerts.AlertSink
 import com.rescuenet.mobile.ui.alerts.PhoneAlerts

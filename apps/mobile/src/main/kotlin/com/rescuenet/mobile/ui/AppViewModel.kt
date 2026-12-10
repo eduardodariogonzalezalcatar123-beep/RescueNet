@@ -8,7 +8,7 @@ import com.rescuenet.core.network.isSessionLost
 import com.rescuenet.core.session.SessionStore
 import com.rescuenet.core.session.StoredSession
 import com.rescuenet.mobile.data.SavedServer
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.data.ServerSettingsStore
 import com.rescuenet.mobile.ui.common.describe
 import kotlinx.coroutines.CoroutineScope

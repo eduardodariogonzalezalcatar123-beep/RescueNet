@@ -3,7 +3,7 @@ package com.rescuenet.mobile.ui.connection
 import androidx.lifecycle.ViewModel
 import com.rescuenet.core.network.ApiResult
 import com.rescuenet.mobile.data.SavedServer
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.ui.ApiFactory
 import com.rescuenet.mobile.ui.common.LOCAL_NETWORK_DENIED
 import com.rescuenet.mobile.ui.common.describe

@@ -9,7 +9,7 @@ import com.rescuenet.mobile.FakeRealtime
 import com.rescuenet.mobile.FakeServer
 import com.rescuenet.mobile.RedirectingApis
 import com.rescuenet.mobile.await
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.fixture
 import com.rescuenet.mobile.testScope
 import kotlinx.coroutines.cancel

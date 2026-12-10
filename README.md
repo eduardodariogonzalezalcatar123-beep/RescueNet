@@ -84,13 +84,17 @@ cd apps
 ./gradlew :smartwatch:installDebug -Prescuenet.watchServerUrl=http://192.168.1.83:3000   # reloj real o emulador en otra máquina
 ```
 
-App de la TV (Android TV, WebView con la web de `/tv/`). Igual que el reloj, el servidor se fija al compilar (decisión H6-H):
+App de la TV (Android TV, WebView con la web de `/tv/`). La dirección del servidor se escribe en la propia TV (revisión de H6-H): no hace falta recompilar al cambiar de red.
 
 ```bash
 cd apps
-./gradlew :smart-tv:android-shell:installDebug                                              # emulador en la misma máquina
-./gradlew :smart-tv:android-shell:installDebug -Prescuenet.tvServerUrl=http://192.168.1.83:3000   # TV o emulador en otra máquina
+./gradlew :smart-tv:android-shell:installDebug       # Windows: .\gradlew.bat :smart-tv:android-shell:installDebug
 ```
+- La primera vez, la TV muestra la pantalla **Servidor**: IP y puerto del equipo donde corre el servidor (en un emulador de la misma máquina, `10.0.2.2`). Se guarda en la TV.
+- Para cambiarla: **Cambiar servidor** en la pantalla de reintento (aparece sola si el servidor guardado no responde) o la tecla **Menú** del control. Atrás vuelve al servidor guardado sin cambiarlo.
+- Solo admite IP de la red local (10.x, 172.16-31.x, 192.168.x) o `localhost`.
+- Opcional: `-Prescuenet.tvServerUrl=http://<IP>:3000` cambia el valor sugerido la primera vez.
+
 Si el servidor no responde, la TV lo dice y reintenta cada 5 s; la vinculación se hace con el código que muestra.
 Zona de los mapas: `RESCUENET_DEMO_AREA=latitud,longitud` en `infrastructure/docker/.env` (vacía, el Centro de la CDMX).
 

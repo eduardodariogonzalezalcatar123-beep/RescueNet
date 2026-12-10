@@ -7,7 +7,7 @@ import com.rescuenet.mobile.MemorySettings
 import com.rescuenet.mobile.RedirectingApis
 import com.rescuenet.mobile.await
 import com.rescuenet.mobile.data.SavedServer
-import com.rescuenet.mobile.data.ServerAddress
+import com.rescuenet.core.model.ServerAddress
 import com.rescuenet.mobile.fixture
 import com.rescuenet.mobile.testScope
 import com.rescuenet.mobile.ui.common.LOCAL_NETWORK_DENIED

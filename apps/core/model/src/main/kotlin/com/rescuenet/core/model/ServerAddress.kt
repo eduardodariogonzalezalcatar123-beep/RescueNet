@@ -1,7 +1,8 @@
-package com.rescuenet.mobile.data
+package com.rescuenet.core.model
 
 /**
- * Dirección del servidor escrita en la pantalla de conexión (ADR-011, decisión H4-A).
+ * Dirección del servidor escrita en la pantalla de conexión del teléfono y de la TV
+ * (ADR-011, decisión H4-A; en la TV, revisión de H6-H del 2026-12-10).
  *
  * [isLocalNetwork] decide si se puede conectar directamente: solo las IP privadas
  * (10/8, 172.16/12, 192.168/16) y localhost. Cualquier otra dirección, incluido un

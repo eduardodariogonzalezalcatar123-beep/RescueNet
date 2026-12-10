@@ -42,6 +42,8 @@
 
 Dependencia aprobada: `socket.io-client` 4.8.4 en la TV web (H6-B), que se añade en H6.2. H6-H revisa ADR-009 (ver la nota de revisión en el ADR).
 
+> **Revisión de H6-H (2026-12-10, aprobada):** la URL del servidor ya no se fija al compilar. La TV la pide en una pantalla **Servidor**, la guarda y solo admite la red local; `-Prescuenet.tvServerUrl` queda como valor sugerido. Detalle en la segunda nota de revisión de ADR-009.
+
 ## Riesgos
 
 | Riesgo | Mitigación |
