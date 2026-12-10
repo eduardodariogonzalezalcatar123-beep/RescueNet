@@ -166,7 +166,8 @@ class Vt03Service : Service() {
     companion object {
         const val TAG = "VT03"
         const val EXTRA_SERVER = "server"
-        const val DEFAULT_SERVER = "http://10.0.2.2:3000"
+        // El servidor fijado al compilar: la configuración de red solo permite ese host (H5-A).
+        val DEFAULT_SERVER: String = com.rescuenet.watch.BuildConfig.SERVER_URL
         private const val CHANNEL_ID = "vt03"
         private const val NOTIFICATION_ID = 3
         private const val LOCATION_INTERVAL_MS = 15_000L

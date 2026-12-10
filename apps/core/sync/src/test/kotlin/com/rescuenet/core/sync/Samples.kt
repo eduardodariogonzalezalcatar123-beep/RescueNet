@@ -6,7 +6,11 @@ import com.rescuenet.core.model.RtBrigadistChanged
 import com.rescuenet.core.model.RtBrigadistLocation
 import com.rescuenet.core.model.RtIncidentChanged
 import com.rescuenet.core.model.RtIncidentRegistered
+import com.rescuenet.core.model.RtMissionAssigned
+import com.rescuenet.core.model.RtMissionChanged
+import com.rescuenet.core.model.RtMissionEnded
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.model.WatchSnapshot
 import kotlinx.serialization.KSerializer
 import java.io.File
 
@@ -22,6 +26,11 @@ object Samples {
     val assigned: RtIncidentChanged get() = read("rt.incident-changed.assigned", RtIncidentChanged.serializer())
     val brigadistChanged: RtBrigadistChanged get() = read("rt.brigadist-changed", RtBrigadistChanged.serializer())
     val location: RtBrigadistLocation get() = read("rt.brigadist-location", RtBrigadistLocation.serializer())
+
+    val watchSnapshot: WatchSnapshot get() = read("watch-snapshot.on-mission", WatchSnapshot.serializer())
+    val missionAssigned: RtMissionAssigned get() = read("rt.mission-assigned", RtMissionAssigned.serializer())
+    val missionChanged: RtMissionChanged get() = read("rt.mission-changed", RtMissionChanged.serializer())
+    val missionEnded: RtMissionEnded get() = read("rt.mission-ended", RtMissionEnded.serializer())
 
     /** Un snapshot vacío con la hora dada. */
     fun emptySnapshot(serverTime: String = "2026-12-09T12:00:00.000Z") =

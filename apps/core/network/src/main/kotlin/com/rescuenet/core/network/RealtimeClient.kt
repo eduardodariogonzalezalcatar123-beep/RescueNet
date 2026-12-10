@@ -50,7 +50,13 @@ class RealtimeClient(
     init {
         socket.on(Socket.EVENT_CONNECT) { _state.value = ConnectionState.Connected }
         socket.on(Socket.EVENT_DISCONNECT) { args ->
-            _state.value = ConnectionState.Disconnected(args.firstOrNull()?.toString() ?: "desconocido")
+            val reason = args.firstOrNull()?.toString() ?: "desconocido"
+            _state.value = ConnectionState.Disconnected(reason)
+            // Socket.IO no reintenta cuando corta el servidor, y el servidor solo corta al
+            // revocar la sesión (E7 §1.2: logout, otro reloj vinculado). Se reintenta una vez:
+            // el saludo se rechaza con UNAUTHENTICATED y la app sabe que perdió la sesión
+            // (hallazgo de H5.4: sin esto el reloj quedaba "Sin conexión" para siempre).
+            if (reason == SERVER_DISCONNECT) socket.connect()
         }
         socket.on(Socket.EVENT_CONNECT_ERROR) { args -> onConnectError(args.firstOrNull()) }
         socket.io().on(Manager.EVENT_RECONNECT_ATTEMPT) { args ->
@@ -108,6 +114,9 @@ class RealtimeClient(
     }
 
     companion object {
+        /** Motivo de Socket.IO cuando el servidor cierra el socket. */
+        private const val SERVER_DISCONNECT = "io server disconnect"
+
         /** Versión del protocolo de eventos (docs/07 §1.1, S-05). */
         const val PROTOCOL_VERSION = 1
 

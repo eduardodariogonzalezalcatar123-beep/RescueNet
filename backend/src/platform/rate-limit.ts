@@ -83,4 +83,6 @@ export const RATE_LIMITS = {
   pairingCreatePerIp: { limit: 10, windowMs: 5 * MINUTE },
   pairingClaimPerIp: { limit: 60, windowMs: MINUTE },
   pairingApproveFailuresPerSession: { limit: 5, windowMs: 15 * MINUTE },
+  /** Un punto de ubicación cada 5 s por sesión; el reloj envía cada 15 o 60 s (H5-E2, ADR-003). */
+  locationReportsPerSession: { limit: 1, windowMs: 5_000 },
 } as const satisfies Record<string, RateLimitRule>;

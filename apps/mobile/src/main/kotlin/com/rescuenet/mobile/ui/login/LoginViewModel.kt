@@ -6,9 +6,9 @@ import com.rescuenet.core.model.ProblemCode
 import com.rescuenet.core.model.Role
 import com.rescuenet.core.network.ApiError
 import com.rescuenet.core.network.ApiResult
+import com.rescuenet.core.session.SessionStore
+import com.rescuenet.core.session.StoredSession
 import com.rescuenet.mobile.data.ServerAddress
-import com.rescuenet.mobile.data.SessionStore
-import com.rescuenet.mobile.data.StoredSession
 import com.rescuenet.mobile.ui.ApiFactory
 import com.rescuenet.mobile.ui.common.describe
 import com.rescuenet.mobile.ui.mainScope

@@ -2,13 +2,7 @@
 <!-- Solo en compilaciones de depuración: pantallas de verificación de la Fase 2. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- VT-03. En H5 pasan al manifiesto principal con el servicio real (ADR-003). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Los permisos de VT-03 ya están en el manifiesto principal (servicio real, H5.4). -->
 
     <application>
         <!-- VT-02. Se abre con:

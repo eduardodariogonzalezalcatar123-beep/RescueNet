@@ -43,7 +43,8 @@ describe('tiempo real de punta a punta (PostgreSQL y Socket.IO reales)', { skip:
     tvToken = await addDisplaySession(pool);
     alpha = await addBrigadist(pool, 'R-01');
     bravo = await addBrigadist(pool, 'R-02');
-    app = await startApp(createServices(pool));
+    // Estas pruebas envían varios puntos seguidos; el límite de H5-E2 se prueba aparte.
+    app = await startApp(createServices(pool, { tracking: { minReportIntervalMs: 0 } }));
   });
   after(async () => {
     for (const socket of sockets) socket.close();

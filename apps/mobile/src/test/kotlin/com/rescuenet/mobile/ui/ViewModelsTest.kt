@@ -1,5 +1,6 @@
 package com.rescuenet.mobile.ui
 
+import com.rescuenet.core.session.StoredSession
 import com.rescuenet.mobile.FakeServer
 import com.rescuenet.mobile.MemorySessions
 import com.rescuenet.mobile.MemorySettings
@@ -7,7 +8,6 @@ import com.rescuenet.mobile.RedirectingApis
 import com.rescuenet.mobile.await
 import com.rescuenet.mobile.data.SavedServer
 import com.rescuenet.mobile.data.ServerAddress
-import com.rescuenet.mobile.data.StoredSession
 import com.rescuenet.mobile.fixture
 import com.rescuenet.mobile.testScope
 import com.rescuenet.mobile.ui.common.LOCAL_NETWORK_DENIED

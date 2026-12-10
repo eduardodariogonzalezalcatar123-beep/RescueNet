@@ -72,7 +72,7 @@ class RestClient internal constructor(
         }
     }
 
-    /** POST sin tipo (lo usa la verificación VT-03 del reloj). */
+    /** POST sin tipo: la verificación VT-03 y las respuestas que dependen del código (emparejamiento). */
     suspend fun postJson(path: String, json: String): RestResult = send(HttpMethod.POST, path, json)
 
     private suspend fun send(method: HttpMethod, path: String, json: String?): RestResult = withContext(Dispatchers.IO) {
@@ -89,7 +89,7 @@ class RestClient internal constructor(
         }
     }
 
-    private fun <T> decode(raw: RestResult.Response, serializer: KSerializer<T>): ApiResult<T> {
+    internal fun <T> decode(raw: RestResult.Response, serializer: KSerializer<T>): ApiResult<T> {
         if (!raw.isSuccessful) return ApiResult.Failure(errorOf(raw))
         return try {
             ApiResult.Success(RescueNetJson.decodeFromString(serializer, raw.body), raw.status)

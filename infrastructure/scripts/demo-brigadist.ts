@@ -33,7 +33,9 @@ const API = `${SERVER}/api/v1`;
 const MODE = process.env.DEMO_BRIGADIST_MODE ?? 'accept';
 const STEP_DELAY_MS = Number(process.env.DEMO_STEP_DELAY_MS ?? 4000);
 /** Cada cuánto se envía la ubicación (el servidor considera "en línea" una ubicación reciente, E1 §5). */
-const LOCATION_EVERY_MS = 5000;
+const LOCATION_EVERY_MS = 10_000;
+/** El servidor acepta un punto cada 5 s por sesión (H5-E2). */
+const LOCATION_MIN_INTERVAL_MS = 5_100;
 /** El reloj consulta el emparejamiento cada ~3 s (openapi: /pairing/{id}/claim). */
 const CLAIM_EVERY_MS = 3000;
 /** Punto de partida ficticio, a unos cientos de metros del Zócalo (CDMX). */
@@ -131,8 +133,19 @@ async function pair(): Promise<string> {
 // ── 2. Ubicación simulada ───────────────────────────────────────────────────
 
 let position = { ...START };
+let lastLocationAt = 0;
+let locationQueue: Promise<void> = Promise.resolve();
 
-async function sendLocation(): Promise<void> {
+/** Envía la posición actual respetando el intervalo mínimo; los envíos se encadenan. */
+function sendLocation(): Promise<void> {
+  locationQueue = locationQueue.catch(() => undefined).then(sendLocationNow);
+  return locationQueue;
+}
+
+async function sendLocationNow(): Promise<void> {
+  const wait = lastLocationAt + LOCATION_MIN_INTERVAL_MS - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastLocationAt = Date.now();
   await call('POST', '/me/location', { 204: null }, {
     ...position,
     accuracyM: 8,
@@ -250,10 +263,18 @@ async function main(): Promise<void> {
     log('tiempo real conectado');
     void sync(); // resincronizar en cada conexión (E7 §5)
   });
-  socket.on('disconnect', (reason: string) => log(`tiempo real desconectado (${reason})`));
+  socket.on('disconnect', (reason: string) => {
+    log(`tiempo real desconectado (${reason})`);
+    // El servidor solo corta así al revocar la sesión: se vinculó otro reloj a este
+    // brigadista (H5-E1) o se cerró la sesión. Sin sesión no hay nada que hacer.
+    if (reason === 'io server disconnect') {
+      log('el servidor cerró la sesión de este reloj (¿se vinculó otro reloj al mismo brigadista?)');
+      void shutdown(1, false);
+    }
+  });
   socket.on('connect_error', (error: Error & { data?: { code?: string } }) => {
     log(`sin conexión de tiempo real (${error.data?.code ?? error.message})`);
-    if (error.data?.code === 'UNAUTHENTICATED') void shutdown(1);
+    if (error.data?.code === 'UNAUTHENTICATED') void shutdown(1, false);
   });
   socket.onAny((event: string, payload: unknown) => {
     const schema = RealtimeEvents[event as RealtimeEventName];
@@ -270,11 +291,13 @@ async function main(): Promise<void> {
   });
 
   let stopping = false;
-  async function shutdown(code: number): Promise<void> {
+  /** Termina; con `logout`, cierra antes la sesión del reloj en el servidor. */
+  async function shutdown(code: number, logout = true): Promise<void> {
     if (stopping) return;
     stopping = true;
     clearInterval(locationTimer);
     socket.close();
+    if (!logout) process.exit(code);
     try {
       await call('POST', '/auth/logout', { 204: null });
       log('sesión del reloj cerrada');

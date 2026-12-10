@@ -30,3 +30,9 @@ fun <T> ApiResult<T>.valueOrNull(): T? = (this as? ApiResult.Success)?.value
 /** La sesión ya no vale (expiró o se cerró en otro sitio): la app debe volver al login. */
 val ApiError.isSessionLost: Boolean
     get() = this is ApiError.Server && code == ProblemCode.UNAUTHENTICATED
+
+/** Transforma el valor de un éxito; un fallo queda igual. */
+inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Success -> ApiResult.Success(transform(value), status)
+    is ApiResult.Failure -> this
+}

@@ -5,20 +5,39 @@
     <!-- Android 17+ bloquea la red local a las apps con targetSdk 37 sin este permiso
          (en tiempo de ejecución, grupo NEARBY_DEVICES). El servidor está en la LAN (ADR-011). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Ubicación, servicio en primer plano y avisos de misión (CU-10, CU-14, ADR-003, H5-C). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.type.watch" />
+
+    <!-- allowBackup="false": el token cifrado no se copia (su clave vive en el Keystore del reloj).
+         HTTP sin cifrar solo hacia el servidor de la demo, fijado al compilar (H5-A, docs/08 RSK-10). -->
     <application
+        android:name=".WatchApplication"
+        android:allowBackup="false"
         android:label="RescueNet Brigadista"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true">
-        <!-- HTTP sin cifrar en la red local de la demo: riesgo aceptado (docs/08 RSK-10). -->
+        android:theme="@android:style/Theme.DeviceDefault">
         <!-- Funciona sin la app del teléfono (ADR-003). -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- Mientras el brigadista está en servicio (H5.4). -->
+        <service
+            android:name=".duty.DutyService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -35,7 +35,7 @@ class Vt02Activity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 10.0.2.2 es el equipo anfitrión visto desde el emulador.
-        val server = intent.getStringExtra("server") ?: "http://10.0.2.2:3000"
+        val server = intent.getStringExtra("server") ?: com.rescuenet.watch.BuildConfig.SERVER_URL
         Log.i(TAG, "servidor=$server")
         client = RealtimeClient(server, namespace = "/vt")
         client.connect()

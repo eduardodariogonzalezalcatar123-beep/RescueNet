@@ -230,6 +230,33 @@ describe('auth (PostgreSQL real)', { skip: skipWithoutDatabase }, () => {
       assertProblem(await claim(pairing.pairingId, pairing.pollSecret), 410, 'PAIRING_EXPIRED');
     });
 
+    it('un reloj nuevo cierra la sesión del reloj anterior del mismo brigadista (H5-E1)', async () => {
+      const admin = await loginAdmin();
+      async function pairWatch(): Promise<string> {
+        const pairing = await createPairing('WATCH');
+        await app.request('POST', '/pairing/approve', { token: admin, body: { code: pairing.code, brigadistId } });
+        return SessionGrant.parse((await claim(pairing.pairingId, pairing.pollSecret)).body).token;
+      }
+      const first = await pairWatch();
+      const firstSession = Principal.parse((await app.request('GET', '/me', { token: first })).body).sessionId;
+      const revoked: string[] = [];
+      services.bus.subscribe((fact) => {
+        if (fact.type === 'SessionRevoked') revoked.push(fact.sessionId);
+      });
+
+      const second = await pairWatch();
+      assertProblem(await app.request('GET', '/me', { token: first }), 401, 'UNAUTHENTICATED');
+      assert.equal((await app.request('GET', '/me', { token: second })).status, 200);
+      assert.ok(revoked.includes(firstSession), 'se publica SessionRevoked: su socket se corta (E7 §1.2)');
+
+      // Una TV o el administrador no cierran el reloj.
+      const tv = await createPairing('TV');
+      await app.request('POST', '/pairing/approve', { token: admin, body: { code: tv.code } });
+      assert.equal((await claim(tv.pairingId, tv.pollSecret)).status, 200);
+      assert.equal((await app.request('GET', '/me', { token: second })).status, 200);
+      assert.equal((await app.request('GET', '/me', { token: admin })).status, 200);
+    });
+
     it('dos consultas simultáneas tras aprobar: solo una recibe el token', async () => {
       const admin = await loginAdmin();
       const pairing = await createPairing('TV');

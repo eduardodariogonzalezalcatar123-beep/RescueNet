@@ -2,6 +2,8 @@ package com.rescuenet.core.network
 
 import com.rescuenet.core.model.AssignRequest
 import com.rescuenet.core.model.Availability
+import com.rescuenet.core.model.AvailabilityUpdate
+import com.rescuenet.core.model.Brigadist
 import com.rescuenet.core.model.BrigadistList
 import com.rescuenet.core.model.Catalogs
 import com.rescuenet.core.model.CommandResult
@@ -13,23 +15,40 @@ import com.rescuenet.core.model.IncidentEvent
 import com.rescuenet.core.model.IncidentEventList
 import com.rescuenet.core.model.IncidentPage
 import com.rescuenet.core.model.IncidentUpdate
+import com.rescuenet.core.model.LocationReport
 import com.rescuenet.core.model.LoginRequest
 import com.rescuenet.core.model.NoteCreate
 import com.rescuenet.core.model.OperationsSnapshot
 import com.rescuenet.core.model.PairingApproveRequest
 import com.rescuenet.core.model.PairingApproved
+import com.rescuenet.core.model.PairingClaimRequest
+import com.rescuenet.core.model.PairingCreateRequest
+import com.rescuenet.core.model.PairingCreated
+import com.rescuenet.core.model.PairingDeviceType
+import com.rescuenet.core.model.PairingPending
 import com.rescuenet.core.model.Principal
 import com.rescuenet.core.model.PriorityCode
+import com.rescuenet.core.model.RescueNetJson
 import com.rescuenet.core.model.SessionGrant
 import com.rescuenet.core.model.Stage
 import com.rescuenet.core.model.StageCommand
+import com.rescuenet.core.model.WatchSnapshot
 import java.net.URLEncoder
 
 /** Qué incidentes lista GET /incidents. */
 enum class IncidentScope(val wireValue: String) { ACTIVE("active"), CLOSED("closed"), CANCELLED("cancelled"), ALL("all") }
 
+/** Respuesta de POST /pairing/{id}/claim (docs/06 §5). */
+sealed interface PairingClaim {
+    /** 202: el administrador todavía no aprobó el código. */
+    data class Pending(val expiresAt: String) : PairingClaim
+
+    /** 200: sesión creada; el token se entrega una sola vez. */
+    data class Granted(val grant: SessionGrant) : PairingClaim
+}
+
 /**
- * Los endpoints de la API /api/v1 que usa el smartphone (docs/api/openapi.yaml),
+ * Los endpoints de la API /api/v1 que usan el smartphone y el reloj (docs/api/openapi.yaml),
  * cada uno con su tipo. Las rutas y los cuerpos solo se escriben aquí.
  */
 class RescueNetApi(private val rest: RestClient) {
@@ -113,6 +132,37 @@ class RescueNetApi(private val rest: RestClient) {
 
     suspend fun changeStage(incidentId: String, command: StageCommand): ApiResult<CommandResult> =
         rest.call(HttpMethod.POST, "/incidents/${segment(incidentId)}/stage", CommandResult.serializer(), command, StageCommand.serializer())
+
+    // ── Reloj: emparejamiento, misión, disponibilidad y ubicación ──────────
+
+    /** Pide un código de 6 dígitos para mostrar en pantalla (CU-01, ADR-004). */
+    suspend fun createPairing(deviceType: PairingDeviceType): ApiResult<PairingCreated> =
+        rest.call(HttpMethod.POST, "/pairing", PairingCreated.serializer(), PairingCreateRequest(deviceType), PairingCreateRequest.serializer())
+
+    /** Consulta si el código ya se aprobó. 410 `PAIRING_EXPIRED`: caducado o ya recogido. */
+    suspend fun claimPairing(pairingId: String, pollSecret: String): ApiResult<PairingClaim> {
+        val json = RescueNetJson.encodeToString(PairingClaimRequest.serializer(), PairingClaimRequest(pollSecret))
+        return when (val raw = rest.postJson("/pairing/${segment(pairingId)}/claim", json)) {
+            is RestResult.NetworkError -> ApiResult.Failure(ApiError.Network(raw.message))
+            is RestResult.Response -> when (raw.status) {
+                200 -> rest.decode(raw, SessionGrant.serializer()).map { PairingClaim.Granted(it) }
+                202 -> rest.decode(raw, PairingPending.serializer()).map { PairingClaim.Pending(it.expiresAt) }
+                else -> ApiResult.Failure(RestClient.errorOf(raw))
+            }
+        }
+    }
+
+    /** Foto inicial del reloj: el brigadista y su misión activa (CU-S1). */
+    suspend fun watchSnapshot(): ApiResult<WatchSnapshot> =
+        rest.call<Unit, WatchSnapshot>(HttpMethod.GET, "/me/mission", WatchSnapshot.serializer())
+
+    /** En servicio o fuera de servicio (CU-16). 409 `ON_MISSION` con misión activa. */
+    suspend fun setAvailability(availability: Availability): ApiResult<Brigadist> =
+        rest.call(HttpMethod.PUT, "/me/availability", Brigadist.serializer(), AvailabilityUpdate(availability), AvailabilityUpdate.serializer())
+
+    /** Ubicación (CU-14). Como mucho una cada 5 s (429, H5-E2); fuera de servicio, 409 `NOT_IN_SERVICE`. */
+    suspend fun reportLocation(report: LocationReport): ApiResult<Unit> =
+        rest.callNoContent(HttpMethod.POST, "/me/location", report, LocationReport.serializer())
 
     internal companion object {
         fun segment(value: String): String = URLEncoder.encode(value, Charsets.UTF_8)

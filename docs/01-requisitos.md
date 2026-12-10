@@ -206,8 +206,9 @@ stateDiagram-v2
 | Fuera de servicio | No asignable | Brigadista (RF-25) |
 
 Adicionalmente, la TV muestra como **sin conexión** a un brigadista cuya última
-ubicación tenga más de N segundos de antigüedad, con **N = 60** (aprobado en H2.3, 2026-12-09). Este dato se **calcula** y no
-se guarda como disponibilidad.
+ubicación tenga más de N segundos de antigüedad, con **N = 150** (aprobado en H5.6, 2026-12-09; antes 60, aprobado en H2.3).
+150 s son dos veces y media el envío del reloj estando disponible (60 s): un punto perdido no lo marca sin conexión.
+Este dato se **calcula** y no se guarda como disponibilidad.
 
 ## 6. Requisitos no funcionales
 

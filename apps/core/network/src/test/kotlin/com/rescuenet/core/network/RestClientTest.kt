@@ -1,5 +1,8 @@
 package com.rescuenet.core.network
 
+import com.rescuenet.core.model.Availability
+import com.rescuenet.core.model.LocationReport
+import com.rescuenet.core.model.LocationSource
 import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.ProblemCode
 import com.rescuenet.core.model.RealtimeEvent
@@ -118,6 +121,36 @@ class RestClientTest {
         api.listIncidents()
         assertEquals("/api/v1/incidents?scope=all&stage=ON_SITE&priority=CRITICAL&cursor=a+b%2Bc", seen[0].path)
         assertEquals("/api/v1/incidents?scope=active", seen[1].path)
+    }
+
+    @Test
+    fun pairingClaimDistinguishesPendingGrantedAndExpired() = runBlocking {
+        token = null
+        reply = 202 to """{"status":"PENDING","expiresAt":"2026-12-09T12:00:26.000Z"}"""
+        assertEquals(PairingClaim.Pending("2026-12-09T12:00:26.000Z"), (api.claimPairing("p 1", "s") as ApiResult.Success).value)
+        assertEquals(Seen("POST", "/api/v1/pairing/p+1/claim", null, """{"pollSecret":"s"}"""), seen.single())
+
+        reply = 200 to """{"token":"t","principal":{"sessionId":"00000000-0000-4000-8000-000000000001","role":"BRIGADIST",
+            "deviceType":"WATCH","brigadist":{"id":"b","callSign":"B-01","displayName":"Brigadista B-01"}}}"""
+        val granted = (api.claimPairing("p", "s") as ApiResult.Success).value as PairingClaim.Granted
+        assertEquals("t", granted.grant.token)
+
+        reply = 410 to """{"type":"/problems/pairing-expired","title":"Caducado","status":410,"code":"PAIRING_EXPIRED"}"""
+        val expired = (api.claimPairing("p", "s") as ApiResult.Failure).error as ApiError.Server
+        assertEquals(ProblemCode.PAIRING_EXPIRED, expired.code)
+    }
+
+    @Test
+    fun watchEndpointsUseTheirMethodsAndBodies() = runBlocking {
+        reply = 409 to """{"type":"/problems/on-mission","title":"Con misión","status":409,"code":"ON_MISSION"}"""
+        val onMission = api.setAvailability(Availability.OFF_DUTY) as ApiResult.Failure
+        assertEquals(ProblemCode.ON_MISSION, (onMission.error as ApiError.Server).code)
+        assertEquals(Seen("PUT", "/api/v1/me/availability", "Bearer secreto", """{"availability":"OFF_DUTY"}"""), seen.last())
+
+        reply = 204 to ""
+        api.reportLocation(LocationReport(19.43, -99.13, 8.0, LocationSource.SIMULATED, "2026-12-09T12:00:00.000Z"))
+        assertEquals("/api/v1/me/location", seen.last().path)
+        assertTrue(seen.last().body.contains("\"source\":\"SIMULATED\""))
     }
 }
 

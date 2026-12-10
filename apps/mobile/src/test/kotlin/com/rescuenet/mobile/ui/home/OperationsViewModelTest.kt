@@ -3,13 +3,13 @@ package com.rescuenet.mobile.ui.home
 import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.RealtimeEvent
 import com.rescuenet.core.model.Stage
+import com.rescuenet.core.session.StoredSession
 import com.rescuenet.core.sync.SyncStatus
 import com.rescuenet.mobile.FakeRealtime
 import com.rescuenet.mobile.FakeServer
 import com.rescuenet.mobile.RedirectingApis
 import com.rescuenet.mobile.await
 import com.rescuenet.mobile.data.ServerAddress
-import com.rescuenet.mobile.data.StoredSession
 import com.rescuenet.mobile.fixture
 import com.rescuenet.mobile.testScope
 import kotlinx.coroutines.cancel

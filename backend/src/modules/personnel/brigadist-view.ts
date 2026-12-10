@@ -7,9 +7,10 @@ import type { LocationSource } from '../../../../shared/contracts/location.ts';
 
 /**
  * Segundos sin ubicación tras los que un brigadista se muestra "sin conexión" (E1 §5).
- * Aprobado en H2.3 (E1 §5).
+ * 150 s: dos veces y media el envío del reloj estando disponible (60 s), para que un
+ * punto perdido no lo marque desconectado (H5.6; antes 60 s, aprobado en H2.3).
  */
-export const OFFLINE_AFTER_SECONDS = 60;
+export const OFFLINE_AFTER_SECONDS = 150;
 
 /** Quién mira: la TV no recibe `displayName` de los brigadistas (R-05, RNF-09). */
 export interface Audience {

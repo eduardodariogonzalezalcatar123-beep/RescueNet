@@ -39,6 +39,12 @@ Implementado hasta ahora (detalle en [docs/fase2/H1-verificaciones.md](docs/fase
 - H4.4: lista de incidentes en vivo con filtros, cronómetros e indicador de conexión; historial de cerrados y cancelados; detalle con tiempos y bitácora.
 - H4.5: alta de incidentes con mapa, asignación y reasignación con distancia, cierre, cancelación y vinculación de relojes y TV por código.
 - H4.6: prueba de salida en el Pixel 8 (D1, D2 y D5), con `npm run demo:brigadist` haciendo de reloj. **H4 cerrado.**
+- H5.1 ([registro de H5](docs/fase2/H5-reloj.md)): un reloj por brigadista, límite de envíos de ubicación y tolerancia a relojes adelantados.
+- H5.2: sincronización de la misión del reloj (`MissionSync`, mismo motor que el teléfono), endpoints del reloj en `core:network` y sesión cifrada compartida (`core:session`).
+- H5.3: app del reloj con aviso de simulación, permisos, vinculación por código, sesión guardada y *En servicio* / *Fuera de servicio*; servidor fijado al compilar.
+- H5.4: servicio en primer plano del reloj: misión en vivo, ubicación real por GPS (60 s disponible, 15 s en misión) y aviso de misión nueva con vibración, con la pantalla apagada.
+- H5.5: pantallas de misión del reloj: misión nueva (aceptar o rechazar con motivo), pasos con confirmación, espera del cierre y finales (cerrada, cancelada, rechazada).
+- H5.6: prueba de salida del reloj con el Pixel 8 (D1 a D5, rechazo y reasignación, cancelación) superada; con ella, el reloj envía cada punto nuevo al llegar, el servicio se reinicia solo si Android cierra el proceso, y "sin conexión" pasa a 150 s.
 
 ## Levantar el servidor
 
@@ -56,6 +62,14 @@ npm run stack:down                                             # detener
 ```
 
 Desde otros dispositivos de la red local: `http://<IP-del-servidor>:3000/api/v1/health`.
+
+App del reloj (Wear OS). La dirección del servidor se fija al compilar (decisión H5-A):
+
+```bash
+cd apps
+./gradlew :smartwatch:installDebug                                                # emulador en la misma máquina (http://10.0.2.2:3000)
+./gradlew :smartwatch:installDebug -Prescuenet.watchServerUrl=http://192.168.1.83:3000   # reloj real o emulador en otra máquina
+```
 PostgreSQL **no** se expone a la red: solo se publica en `127.0.0.1` para las pruebas y las semillas.
 
 Usuarios de demo (ficticios): `admin`, con la contraseña `SEED_DEMO_PASSWORD` de

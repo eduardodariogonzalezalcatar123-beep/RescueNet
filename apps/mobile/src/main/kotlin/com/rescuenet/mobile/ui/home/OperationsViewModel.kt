@@ -9,12 +9,14 @@ import com.rescuenet.core.model.Stage
 import com.rescuenet.core.network.ApiResult
 import com.rescuenet.core.network.IncidentScope
 import com.rescuenet.core.network.RealtimeConnection
+import com.rescuenet.core.session.StoredSession
+import com.rescuenet.core.sync.OperationsState
 import com.rescuenet.core.sync.OperationsSync
 import com.rescuenet.core.sync.ServerClock
 import com.rescuenet.core.sync.SyncStatus
 import com.rescuenet.core.sync.SyncView
+import com.rescuenet.core.sync.operations
 import com.rescuenet.mobile.data.ServerAddress
-import com.rescuenet.mobile.data.StoredSession
 import com.rescuenet.mobile.ui.ApiFactory
 import com.rescuenet.mobile.ui.common.CatalogLabels
 import com.rescuenet.mobile.ui.common.describe
@@ -86,7 +88,7 @@ class OperationsViewModel(
 
     /** Hora del servidor para los cronómetros (ADR-011). */
     val clock: ServerClock get() = sync.clock
-    val view: StateFlow<SyncView> get() = sync.view
+    val view: StateFlow<SyncView<OperationsState>> get() = sync.view
 
     private val catalogs = MutableStateFlow<Catalogs?>(null)
     private val filters = MutableStateFlow(ListFilters())

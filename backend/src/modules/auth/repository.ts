@@ -65,6 +65,17 @@ export async function revokeSession(db: Queryable, sessionId: string): Promise<v
   await db.query('UPDATE sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL', [sessionId]);
 }
 
+/** Cierra las sesiones de reloj activas de un brigadista (H5-E1). Devuelve sus ids. */
+export async function revokeWatchSessionsOf(db: Queryable, brigadistId: string): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `UPDATE sessions SET revoked_at = now()
+      WHERE user_id = $1 AND device_type = 'WATCH' AND revoked_at IS NULL
+      RETURNING id`,
+    [brigadistId],
+  );
+  return rows.map((row) => row.id);
+}
+
 export interface LoginCandidate {
   id: string;
   displayName: string;

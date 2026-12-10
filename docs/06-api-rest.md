@@ -151,8 +151,11 @@ flujos alternativos de E2 (CU-05 4a, CU-11 2a, CU-13 3b).
 |---|---|
 | `POST /auth/login` | Límite de intentos por IP y por usuario; mismo mensaje para "usuario inexistente" y "contraseña incorrecta" |
 | `POST /pairing` | Límite por IP; códigos con caducidad de 5 min |
-| `POST /pairing/{id}/claim` | Requiere `pollSecret` (D-09); límite por IP; el token se entrega **una sola vez** |
+| `POST /pairing/{id}/claim` | Requiere `pollSecret` (D-09); límite por IP; el token se entrega **una sola vez**. Un reloj nuevo cierra la sesión del reloj anterior del mismo brigadista (H5-E1) |
 | `POST /pairing/approve` | Requiere sesión de administrador; límite de intentos fallidos por sesión, para evitar adivinar códigos de 6 dígitos por fuerza bruta |
+
+Con sesión, `POST /me/location` admite como mucho un punto cada 5 s por sesión
+(429 con `Retry-After` si se excede; H5-E2).
 
 La implementación del límite de peticiones (biblioteca o contador en memoria) se
 decide en la Fase 2. Con un solo proceso (ADR-001), un contador en memoria basta.

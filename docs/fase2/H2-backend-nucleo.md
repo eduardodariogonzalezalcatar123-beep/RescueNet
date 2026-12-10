@@ -108,7 +108,7 @@ Ajustes a E9 (docs/09 §A.1), que se siguieron tal como se aprobaron:
 
 **Pendientes detectados:**
 - **Cierre de sockets al hacer logout.** Al revocar una sesión no se desconectan todavía sus sockets abiertos (E7 §1.2). Va en H3, con las salas `session:{id}`.
-- **Varios relojes para un brigadista.** Emparejar un segundo reloj con el mismo brigadista no revoca la sesión del primero; ningún documento lo define. Se propondrá al construir H5.
+- **Varios relojes para un brigadista.** Emparejar un segundo reloj con el mismo brigadista no revoca la sesión del primero; ningún documento lo define. Se propondrá al construir H5. *Resuelto en H5.1 (H5-E1): un reloj por brigadista.*
 - **IP real detrás de Docker.** Los límites por IP usan la IP que ve el backend. Desde la LAN Docker conserva la IP de origen, pero no se comprobó con varios dispositivos a la vez.
 - **Desviación de H1 respecto a ADR-011.** ADR-011 pide una *Network Security Config* que permita HTTP **solo** hacia la red de la demo. En H1 las apps usan `usesCleartextTraffic="true"`, que lo permite hacia cualquier destino. Se corrige en H4.
 
@@ -144,7 +144,7 @@ Ajustes a E9 (docs/09 §A.1), que se siguieron tal como se aprobaron:
 
 **Propuestas aprobadas (2026-12-09), ya reflejadas en E1 y E5:**
 1. **Cancelar desde *Controlado*.** E1 §4 se contradice: la tabla y CU-07 dicen "desde cualquier etapa activa" (y *Controlado* es activa), pero el diagrama no dibuja *Controlado → Cancelado*. Se implementó como dicen la tabla y CU-07, y se corrigió el diagrama.
-2. **Umbral "sin conexión"** (E1 §5 deja N sin definir): 60 s, en `OFFLINE_AFTER_SECONDS`.
+2. **Umbral "sin conexión"** (E1 §5 deja N sin definir): 60 s, en `OFFLINE_AFTER_SECONDS`. *Revisado en H5.6: 150 s (ver `H5-reloj.md`).*
 3. **Id de las notas** (P-02): E5 no tiene columna para el `id` que genera el cliente. Se guarda en `details` como `{ noteId, text }`, sin cambiar el esquema; E5 §3.8 dice `{ text }`.
 
 **Pendientes detectados:**
@@ -184,8 +184,8 @@ Ajustes a E9 (docs/09 §A.1), que se siguieron tal como se aprobaron:
 - **Columna `brigadists.last_location_recorded_at`** (migración `0003`). El contrato E6 pide ignorar los puntos con `recordedAt` anterior al último aceptado, pero E5 §3.2 solo guarda la hora del servidor. La alternativa sin migración es comparar con el último punto del recorrido, que solo existe durante una misión.
 
 **Pendientes y riesgos detectados:**
-- **Límite de envíos de ubicación.** El contrato prevé 429 en `POST /me/location`, pero H2-G no fijó un límite. No se implementó; se propondrá con H5 (reloj), cuando se conozca el intervalo de envío (RF-31).
-- **Reloj del dispositivo adelantado.** Si un reloj envía un `recordedAt` en el futuro, los puntos siguientes se ignorarán hasta que su hora lo alcance. Se revisará con la corrección de desfase de ADR-011 (H5).
+- **Límite de envíos de ubicación.** El contrato prevé 429 en `POST /me/location`, pero H2-G no fijó un límite. No se implementó; se propondrá con H5 (reloj), cuando se conozca el intervalo de envío (RF-31). *Resuelto en H5.1 (H5-E2): un punto cada 5 s por sesión.*
+- **Reloj del dispositivo adelantado.** Si un reloj envía un `recordedAt` en el futuro, los puntos siguientes se ignorarán hasta que su hora lo alcance. Se revisará con la corrección de desfase de ADR-011 (H5). *Resuelto en H5.1 (H5-E3).*
 - **Reintento de un rechazo antiguo.** Si un brigadista rechaza, se le reasigna el mismo incidente y llega tarde un reintento del primer rechazo, se rechaza la asignación nueva: el comando no lleva el id de la asignación. Es poco probable en la demo.
 - Las pruebas de humo dejaron en la base de la demo el incidente cerrado `INC-000002`, y B-01 quedó *Disponible* con una ubicación.
 - Los eventos de tiempo real de cada comando (E7) se emiten en H3.

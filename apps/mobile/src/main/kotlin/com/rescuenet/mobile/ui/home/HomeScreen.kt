@@ -11,7 +11,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.rescuenet.mobile.data.StoredSession
+import com.rescuenet.core.session.StoredSession
+import com.rescuenet.core.sync.operations
 import com.rescuenet.mobile.ui.create.CreateIncidentScreen
 import com.rescuenet.mobile.ui.create.CreateIncidentViewModel
 import com.rescuenet.mobile.ui.detail.IncidentDetailScreen

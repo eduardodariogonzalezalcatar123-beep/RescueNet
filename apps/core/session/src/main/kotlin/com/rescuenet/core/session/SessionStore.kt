@@ -1,4 +1,4 @@
-package com.rescuenet.mobile.data
+package com.rescuenet.core.session
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -11,11 +11,15 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** La sesión del administrador en este teléfono (CU-01: persiste hasta cerrarla). */
+/**
+ * La sesión guardada en este dispositivo (CU-01: persiste hasta cerrarla): la del
+ * administrador en el teléfono o la del brigadista en el reloj (H5-B).
+ */
 data class StoredSession(
     /** Servidor que emitió el token: si cambia la dirección, la sesión no sirve. */
     val serverUrl: String,
     val token: String,
+    /** Nombre que se muestra: el del administrador, o el indicativo del brigadista en el reloj. */
     val displayName: String,
 )
 
@@ -29,6 +33,7 @@ interface SessionStore {
  * Guarda el token **cifrado** (ADR-004, decisión H4-B): AES-GCM con una clave del
  * Android Keystore, que no sale del dispositivo. En `SharedPreferences` solo
  * quedan el vector de inicio y el texto cifrado. Sin dependencias adicionales.
+ * Cada app tiene sus propias preferencias y su propia clave: los nombres no chocan.
  */
 class KeystoreSessionStore(context: Context) : SessionStore {
     private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)

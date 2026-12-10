@@ -7,8 +7,12 @@ import { DispatchService } from './modules/dispatch/index.ts';
 import { IncidentsService } from './modules/incidents/index.ts';
 import { PersonnelService } from './modules/personnel/index.ts';
 import { TrackingService } from './modules/tracking/index.ts';
+import type { TrackingServiceOptions } from './modules/tracking/index.ts';
 
-export function createServices(pool: Pool, options: { bus?: DomainBus; auth?: AuthServiceOptions } = {}) {
+export function createServices(
+  pool: Pool,
+  options: { bus?: DomainBus; auth?: AuthServiceOptions; tracking?: TrackingServiceOptions } = {},
+) {
   const bus = options.bus ?? new DomainBus();
   return {
     pool,
@@ -17,6 +21,6 @@ export function createServices(pool: Pool, options: { bus?: DomainBus; auth?: Au
     incidents: new IncidentsService(pool, bus),
     dispatch: new DispatchService(pool, bus),
     personnel: new PersonnelService(pool, bus),
-    tracking: new TrackingService(pool, bus),
+    tracking: new TrackingService(pool, bus, options.tracking),
   };
 }

@@ -3,6 +3,7 @@ import { transactionWithFacts } from '../../platform/bus.ts';
 import type { DomainBus } from '../../platform/bus.ts';
 import type { Pool } from '../../platform/db.ts';
 import { AppError } from '../../platform/http-errors.ts';
+import { RATE_LIMITS, RateLimiter } from '../../platform/rate-limit.ts';
 import type { Principal } from '../../../../shared/contracts/auth.ts';
 import type { LocationReport } from '../../../../shared/contracts/location.ts';
 import type { TrackPoint } from '../../../../shared/contracts/tracking.ts';
@@ -10,23 +11,39 @@ import { lockBrigadist } from '../personnel/index.ts';
 
 export type LocationOutcome = 'ACCEPTED' | 'IGNORED_OLDER';
 
+/** Una marca más de 5 s en el futuro se trata como hora de recepción (H5-E3). */
+export const MAX_FUTURE_SKEW_MS = 5_000;
+
+export interface TrackingServiceOptions {
+  now?: () => number;
+  /** Intervalo mínimo entre puntos de una misma sesión; 0 lo desactiva (pruebas). */
+  minReportIntervalMs?: number;
+}
+
 export class TrackingService {
   private readonly pool: Pool;
   private readonly bus: DomainBus;
+  private readonly now: () => number;
+  private readonly reportsPerSession: RateLimiter | undefined;
 
-  constructor(pool: Pool, bus: DomainBus) {
+  constructor(pool: Pool, bus: DomainBus, options: TrackingServiceOptions = {}) {
     this.pool = pool;
     this.bus = bus;
+    this.now = options.now ?? Date.now;
+    const intervalMs = options.minReportIntervalMs ?? RATE_LIMITS.locationReportsPerSession.windowMs;
+    this.reportsPerSession = intervalMs > 0 ? new RateLimiter({ limit: 1, windowMs: intervalMs }, this.now) : undefined;
   }
 
   /**
    * Guarda la última ubicación; con misión activa, también el punto del recorrido (D-06).
    * Fuera de servicio: 409 NOT_IN_SERVICE (P-06). Un punto con `recordedAt` anterior
    * al último aceptado se ignora (llegó tarde por la red o por un reintento).
+   * Como mucho un punto cada 5 s por sesión: el exceso recibe 429 (H5-E2).
    */
   async report(report: LocationReport, brigadist: Principal): Promise<LocationOutcome> {
+    this.reportsPerSession?.hit(brigadist.sessionId);
     const brigadistId = brigadist.brigadist!.id;
-    const recordedAt = new Date(report.recordedAt);
+    const recordedAt = effectiveRecordedAt(new Date(report.recordedAt), this.now());
     return transactionWithFacts(this.pool, this.bus, async (client, facts) => {
       const locked = await lockBrigadist(client, brigadistId);
       if (!locked) throw new AppError('NOT_FOUND', 'Brigadista inexistente o inactivo');
@@ -83,4 +100,13 @@ export class TrackingService {
     );
     return rows.map((row) => ({ ...row, receivedAt: row.receivedAt.toISOString() }));
   }
+}
+
+/**
+ * Hora con la que se ordena un punto (H5-E3). Si el reloj del dispositivo va
+ * adelantado más de MAX_FUTURE_SKEW_MS, se usa la hora de recepción: si no, los
+ * puntos siguientes se ignorarían como "más antiguos" hasta que su hora la alcance.
+ */
+export function effectiveRecordedAt(recordedAt: Date, nowMs: number): Date {
+  return recordedAt.getTime() > nowMs + MAX_FUTURE_SKEW_MS ? new Date(nowMs) : recordedAt;
 }

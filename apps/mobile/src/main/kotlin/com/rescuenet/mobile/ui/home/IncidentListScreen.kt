@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rescuenet.core.model.IncidentSummary
 import com.rescuenet.core.model.PriorityCode
 import com.rescuenet.core.model.Stage
-import com.rescuenet.mobile.data.StoredSession
+import com.rescuenet.core.session.StoredSession
 import com.rescuenet.mobile.ui.common.CatalogLabels
 import com.rescuenet.mobile.ui.common.ConnectionIndicator
 import com.rescuenet.mobile.ui.common.SimulationBanner

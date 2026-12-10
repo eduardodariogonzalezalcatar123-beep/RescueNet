@@ -1,6 +1,7 @@
 // Reglas de acceso y emparejamiento (ADR-004, docs/06 §2.1 y §5).
 import { withTransaction } from '../../platform/db.ts';
 import type { Pool } from '../../platform/db.ts';
+import { transactionWithFacts } from '../../platform/bus.ts';
 import type { DomainBus } from '../../platform/bus.ts';
 import { AppError } from '../../platform/http-errors.ts';
 import { RATE_LIMITS, RateLimiter } from '../../platform/rate-limit.ts';
@@ -123,11 +124,14 @@ export class AuthService {
   /**
    * El dispositivo consulta su emparejamiento. Con APPROVED se crea la sesión y el
    * token se entrega una sola vez: el emparejamiento queda CONSUMED (docs/06 §5).
+   * Un reloj nuevo cierra las sesiones de los relojes anteriores del mismo
+   * brigadista: un reloj por brigadista (H5-E1). Sus sockets se cortan al
+   * publicarse SessionRevoked, después del COMMIT.
    */
   async claimPairing(pairingId: string, pollSecret: string, ip: string): Promise<ClaimResult> {
     this.pairingClaimPerIp.hit(ip);
 
-    return withTransaction(this.pool, async (client) => {
+    return transactionWithFacts(this.pool, this.bus, async (client, facts) => {
       const pairing = await repo.lockPairingById(client, pairingId);
       if (!pairing) throw new AppError('NOT_FOUND', 'Emparejamiento inexistente');
       // Sin el secreto nadie recoge el token, aunque conozca el código (D-09).
@@ -145,6 +149,11 @@ export class AuthService {
         return { kind: 'pending', pending: { status: 'PENDING', expiresAt: pairing.expiresAt.toISOString() } };
       }
 
+      if (pairing.deviceType === 'WATCH' && pairing.brigadistId) {
+        for (const sessionId of await repo.revokeWatchSessionsOf(client, pairing.brigadistId)) {
+          facts.push({ type: 'SessionRevoked', sessionId });
+        }
+      }
       const grant = await this.createSession(
         pairing.deviceType === 'WATCH'
           ? { userId: pairing.brigadistId, role: 'BRIGADIST', deviceType: 'WATCH' }

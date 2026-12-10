@@ -57,7 +57,7 @@ class OperationsSyncTest {
         scope.cancel()
     }
 
-    private suspend fun awaitView(what: String, predicate: (SyncView) -> Boolean): SyncView =
+    private suspend fun awaitView(what: String, predicate: (SyncView<OperationsState>) -> Boolean): SyncView<OperationsState> =
         try {
             withTimeout(3_000) { sync.view.first(predicate) }
         } catch (error: Exception) {

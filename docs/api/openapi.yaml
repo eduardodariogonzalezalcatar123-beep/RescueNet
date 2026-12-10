@@ -138,6 +138,8 @@ paths:
       description: |
         El dispositivo lo llama cada ~3 s. Con `APPROVED` el servidor crea la sesión,
         devuelve el token **una sola vez** y marca el emparejamiento como `CONSUMED`.
+        Un reloj nuevo cierra las sesiones de los relojes anteriores del mismo
+        brigadista y corta sus sockets: un reloj por brigadista (H5-E1).
       security: []
       parameters:
         - { $ref: "#/components/parameters/PairingId" }
@@ -578,6 +580,9 @@ paths:
       description: |
         Solo BRIGADIST en servicio (`AVAILABLE` u `ON_MISSION`); si está `OFF_DUTY`, 409 `NOT_IN_SERVICE` (P-06).
         Un punto con `recordedAt` anterior al último aceptado se ignora (204 igualmente).
+        Un `recordedAt` más de 5 s en el futuro (reloj del dispositivo adelantado) se
+        sustituye por la hora de recepción (H5-E3).
+        Como mucho un punto cada 5 s por sesión; el exceso recibe 429 con `Retry-After` (H5-E2).
         El recorrido solo se guarda con misión activa (D-06).
       requestBody:
         required: true

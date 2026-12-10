@@ -171,7 +171,7 @@ cd apps && RESCUENET_IT_SERVER=http://<IP>:3000 JAVA_HOME=/opt/android-studio/jb
 | Historial de cerrados y detalle de INC-000017: tiempos (2 s, 5 s, 2 s, 2 s; total 17 s) y bitácora de 7 entradas con actor y dispositivo | Sí |
 | Wi-Fi del teléfono apagado: "Sin conexión…" en menos de 2 s; al encenderlo, "En vivo" de nuevo a los 18 s (reconexión del Wi-Fi más la espera máxima de 10 s de E7) | Sí |
 
-**Pendiente de decisión:** el historial usa el orden del contrato aprobado para todas las listas (`GET /incidents`: prioridad descendente y antigüedad ascendente). En *Cerrados* esto deja el incidente más reciente al final. Ordenar el historial del más reciente al más antiguo requiere cambiar el contrato REST.
+**Aplazado (no prioritario):** el historial usa el orden del contrato aprobado para todas las listas (`GET /incidents`: prioridad descendente y antigüedad ascendente). En *Cerrados* esto deja el incidente más reciente al final. Ordenar el historial del más reciente al más antiguo requiere cambiar el contrato REST.
 
 ## Resultados de H4.5
 
@@ -221,7 +221,7 @@ cd apps && RESCUENET_IT_SERVER=http://<IP>:3000 JAVA_HOME=/opt/android-studio/jb
 
 **`npm run demo:brigadist`** (`infrastructure/scripts/demo-brigadist.ts`): un brigadista simulado que sustituye al reloj hasta H5, con las mismas llamadas de la API.
 - Pide un código de emparejamiento, lo muestra y consulta cada 3 s hasta que el teléfono lo aprueba. Si el código vence, pide otro.
-- Se pone en servicio y envía una ubicación simulada cada 5 s, para figurar "en línea".
+- Se pone en servicio y envía una ubicación simulada cada 10 s, para figurar "en línea" (era cada 5 s; se cambió en H5.1 por el límite de envíos).
 - Escucha por Socket.IO como reloj. Con cada evento de misión, o al (re)conectar, lee `GET /me/mission` y actúa según la etapa:
   - por omisión acepta y avanza En camino, En sitio y Controlado, acercándose al incidente en tres tramos;
   - con `DEMO_BRIGADIST_MODE=reject` rechaza ("Demasiado lejos").
@@ -260,7 +260,7 @@ Al terminar quedó un solo incidente activo (INC-000001), B-01 disponible y ning
 **Pruebas al cierre:** 102 de Android (0 fallos; 3 omitidas porque requieren el servidor real) y la verificación de tipos del backend y los scripts sin errores.
 
 **Pendientes que pasan a otros hitos o esperan decisión:**
-- **Decisión pendiente:** orden del historial (*Cerrados* y *Cancelados*) del más reciente al más antiguo; requiere cambiar el contrato REST (ver H4.4).
+- **Aplazado (no prioritario, 2026-12-09):** orden del historial (*Cerrados* y *Cancelados*) del más reciente al más antiguo; requeriría cambiar el contrato REST (ver H4.4).
 - Editar la prioridad o la descripción desde el teléfono (el cliente ya tiene `updateIncident`).
 - "Usar mi ubicación actual" en el alta (CU-02 paso 3).
 - Estilo de mapa e íconos servidos por el backend (G-05) y simbología (RF-71).

@@ -8,6 +8,7 @@ import { Brigadist, BrigadistList } from '../../shared/contracts/personnel.ts';
 import { TrackList } from '../../shared/contracts/tracking.ts';
 import { Problem } from '../../shared/contracts/problem.ts';
 import { distanceMeters } from '../src/modules/personnel/index.ts';
+import { effectiveRecordedAt } from '../src/modules/tracking/service.ts';
 import { createEmptyTestDatabase, skipWithoutDatabase } from './helpers/test-database.ts';
 import { startApp } from './helpers/http-app.ts';
 import type { JsonResponse, TestApp } from './helpers/http-app.ts';
@@ -28,7 +29,8 @@ describe('personnel y tracking (PostgreSQL real)', { skip: skipWithoutDatabase }
     pool = await createEmptyTestDatabase('personnel');
     await runMigrations(pool);
     admin = (await addAdmin(pool)).token;
-    app = await startApp(createServices(pool));
+    // Estas pruebas envían varios puntos seguidos; el límite de H5-E2 se prueba aparte.
+    app = await startApp(createServices(pool, { tracking: { minReportIntervalMs: 0 } }));
   });
   after(async () => {
     await app?.close();
@@ -101,6 +103,50 @@ describe('personnel y tracking (PostgreSQL real)', { skip: skipWithoutDatabase }
     });
   });
 
+  describe('límite de envíos y reloj adelantado (H5-E2, H5-E3)', () => {
+    // App propia con el límite real y un reloj controlado por la prueba.
+    let clock = Date.parse('2026-12-09T12:00:00Z');
+    let limited: TestApp;
+    before(async () => {
+      limited = await startApp(createServices(pool, { tracking: { now: () => clock } }));
+    });
+    after(() => limited?.close());
+    const send = (token: string, body: unknown) => limited.request('POST', '/me/location', { token, body });
+    const at = (offsetMs: number) => new Date(clock + offsetMs).toISOString();
+
+    it('como mucho un punto cada 5 s por sesión: el exceso recibe 429 con Retry-After', async () => {
+      const b = await addBrigadist(pool, 'R-01');
+      const other = await addBrigadist(pool, 'R-02');
+      assert.equal((await send(b.token, point(19.43, -99.13, at(0)))).status, 204);
+      const tooSoon = await send(b.token, point(19.44, -99.13, at(1000)));
+      assertProblem(tooSoon, 429, 'RATE_LIMITED');
+      assert.ok(Number(tooSoon.headers.get('retry-after')) > 0);
+      assert.equal((await send(other.token, point(19.43, -99.13, at(0)))).status, 204, 'otra sesión no se ve afectada');
+      clock += 5_000;
+      assert.equal((await send(b.token, point(19.45, -99.13, at(0)))).status, 204);
+    });
+
+    it('un reloj adelantado no bloquea los puntos siguientes', async () => {
+      const b = await addBrigadist(pool, 'R-03');
+      clock += 10_000;
+      // El dispositivo va 1 h adelantado: el punto se ordena con la hora de recepción.
+      assert.equal((await send(b.token, point(19.41, -99.13, at(3_600_000)))).status, 204);
+      clock += 5_000;
+      // Ya con la hora corregida (ADR-011), el siguiente punto se acepta.
+      assert.equal((await send(b.token, point(19.42, -99.13, at(0)))).status, 204);
+      const { rows } = await pool.query('SELECT last_latitude, last_location_recorded_at FROM brigadists WHERE user_id = $1', [b.id]);
+      assert.equal(rows[0].last_latitude, 19.42);
+      assert.equal(rows[0].last_location_recorded_at.getTime(), clock);
+    });
+
+    it('hasta 5 s por delante se respeta la hora del dispositivo', () => {
+      const now = Date.parse('2026-12-09T12:00:00Z');
+      assert.equal(effectiveRecordedAt(new Date(now + 5_000), now).getTime(), now + 5_000);
+      assert.equal(effectiveRecordedAt(new Date(now + 5_001), now).getTime(), now);
+      assert.equal(effectiveRecordedAt(new Date(now - 60_000), now).getTime(), now - 60_000);
+    });
+  });
+
   describe('lista de brigadistas (CU-05, CU-18)', () => {
     it('filtra por disponibilidad y, con nearLat/nearLon, ordena por distancia', async () => {
       const near = await addBrigadist(pool, 'N-01');
@@ -118,6 +164,19 @@ describe('personnel y tracking (PostgreSQL real)', { skip: skipWithoutDatabase }
       assert.equal(ours[2]!.distanceMeters, undefined);
       assert.ok(list.items.every((b) => b.availability === 'AVAILABLE'));
       assert.equal(ours[0]!.online, true);
+    });
+
+    it('"sin conexión" a partir de 150 s sin ubicación (E1 §5, H5.6)', async () => {
+      const b = await addBrigadist(pool, 'N-05');
+      await report(b.token, point(19.433, -99.133, '2026-12-09T12:00:00Z'));
+      const onlineAfter = async (ageSeconds: number) => {
+        await pool.query(`UPDATE brigadists SET last_location_at = now() - make_interval(secs => $2) WHERE user_id = $1`, [b.id, ageSeconds]);
+        const list = BrigadistList.parse((await app.request('GET', '/brigadists', { token: admin })).body);
+        return list.items.find((item) => item.callSign === 'N-05')!.online;
+      };
+      // Un envío del reloj perdido (dos intervalos de 60 s) sigue en línea.
+      assert.equal(await onlineAfter(125), true);
+      assert.equal(await onlineAfter(155), false);
     });
 
     it('la TV no recibe displayName; nearLat sin nearLon: 400; el reloj no lista: 403', async () => {

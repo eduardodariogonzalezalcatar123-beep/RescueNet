@@ -27,3 +27,4 @@ include(":core:model")              // DTO compartidos (kotlinx.serialization, R
 include(":core:network")            // Cliente REST + Socket.IO (H1.4 en adelante)
 include(":core:sync")               // Foto inicial + eventos, versiones, desfase de reloj
 include(":core:map")                // MapLibre Native aislado en un AndroidView (ADR-008)
+include(":core:session")            // Sesión cifrada con el Android Keystore (teléfono y reloj, H5-B)

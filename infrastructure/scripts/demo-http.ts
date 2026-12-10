@@ -183,6 +183,23 @@ function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new DemoFailure(message);
 }
 
+/**
+ * El servidor acepta un punto cada 5 s por sesión (H5-E2): se espera lo que falte
+ * desde el anterior. Alarga la demo unos 15 s.
+ */
+const LOCATION_MIN_INTERVAL_MS = 5_100;
+let lastLocationAt = 0;
+
+async function sendLocation(token: string, point: { latitude: number; longitude: number }, accuracyM: number): Promise<void> {
+  const wait = lastLocationAt + LOCATION_MIN_INTERVAL_MS - Date.now();
+  if (wait > 0) await sleep(wait);
+  await call('POST', '/me/location', 204, undefined, {
+    token,
+    body: { ...point, accuracyM, source: 'SIMULATED', recordedAt: new Date().toISOString() },
+  });
+  lastLocationAt = Date.now();
+}
+
 // ── Salida ──────────────────────────────────────────────────────────────────
 
 let stepNumber = 0;
@@ -269,10 +286,7 @@ async function main(): Promise<void> {
     ok('foto inicial del reloj: sin misión');
     const available = await call('PUT', '/me/availability', 200, Brigadist, { token: watch.token, body: { availability: 'AVAILABLE' } });
     ok(`${available.callSign} en servicio: ${available.availability}`);
-    await call('POST', '/me/location', 204, undefined, {
-      token: watch.token,
-      body: { ...ROUTE[0], accuracyM: 10, source: 'SIMULATED', recordedAt: new Date().toISOString() },
-    });
+    await sendLocation(watch.token, ROUTE[0]!, 10);
     ok('primera ubicación simulada enviada');
     await expectLive([adminLive], 'brigadist.location', (p) => p.brigadistId === brigadist.id, `de ${CALL_SIGN}`);
 
@@ -344,10 +358,7 @@ async function main(): Promise<void> {
     await step('D4 · Reloj: en camino, en sitio y controlado, con ubicación en paralelo');
     for (const [index, target] of (['EN_ROUTE', 'ON_SITE', 'CONTROLLED'] as const).entries()) {
       const point = ROUTE[Math.min(index + 1, ROUTE.length - 1)]!;
-      await call('POST', '/me/location', 204, undefined, {
-        token: watch.token,
-        body: { ...point, accuracyM: 8, source: 'SIMULATED', recordedAt: new Date().toISOString() },
-      });
+      await sendLocation(watch.token, point, 8);
       const result = await call('POST', `/incidents/${incident.id}/stage`, 200, CommandResult, { token: watch.token, body: { target } });
       ok(`${target} (versión ${result.incident.version}); ubicación ${point.latitude}, ${point.longitude}`);
       const version = result.incident.version;

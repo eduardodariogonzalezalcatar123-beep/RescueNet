@@ -42,7 +42,8 @@ RescueNet/
 │   └── core/                    Kotlin compartido por mobile y smartwatch
 │       ├── model/               DTO con kotlinx.serialization (R-06)          → :core:model
 │       ├── network/             cliente REST + Socket.IO, errores RFC 9457     → :core:network
-│       └── sync/                foto + eventos, versiones, desfase de reloj    → :core:sync
+│       ├── sync/                foto + eventos, versiones, desfase de reloj    → :core:sync
+│       └── session/             sesión cifrada con el Android Keystore (H5-B)  → :core:session
 │
 ├── backend/ *                   Node 26 · Express 5 · Socket.IO · TypeScript
 │   ├── package.json  tsconfig.json  Dockerfile
@@ -97,6 +98,7 @@ flowchart LR
 | Esquemas y tipos de la API | `shared/contracts/` | backend, `apps/smart-tv/web` | Una definición para validación y tipos (ADR-007) |
 | DTO de Kotlin | `apps/core/model` | mobile, smartwatch | Mismos datos en ambas apps sin duplicar (M-08, R-06) |
 | Cliente REST, socket y sincronización | `apps/core/network`, `apps/core/sync` | mobile, smartwatch | La lógica de reconexión y versiones se escribe **una vez** |
+| Sesión guardada y cifrada | `apps/core/session` (módulo Android, H5-B) | mobile, smartwatch | El mismo guardado con el Keystore en las dos apps |
 | Estilo de mapa e íconos del mapa | `backend/content/` → servidos por HTTP | mobile, TV web | **Mismo** mapa en ambos (ADR-008) sin copiar archivos entre proyectos |
 | Íconos de interfaz | `shared/symbology/` (SVG fuente) | backend (mapa), apps Android (convertidos a *vector drawables*) | Una sola fuente de la simbología (RF-71) |
 
