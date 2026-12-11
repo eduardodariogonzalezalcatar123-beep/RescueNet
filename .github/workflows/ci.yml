@@ -1,0 +1,62 @@
+# Integración continua de RescueNet: verificación de tipos y pruebas en cada push y pull request.
+#
+# Las pruebas de integración del backend necesitan PostgreSQL (decisión H2-C): se levanta un
+# servicio postgres:18, la misma imagen que infrastructure/docker/compose.yaml, y se les pasa
+# TEST_DATABASE_URL. Cada archivo de pruebas crea su propia base rescuenet_test_<archivo>.
+# La contraseña es solo para este contenedor efímero de CI; no es un secreto.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: rescuenet
+          POSTGRES_USER: rescuenet
+          POSTGRES_PASSWORD: rescuenet_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rescuenet -d rescuenet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://rescuenet:rescuenet_ci@localhost:5432/rescuenet_test
+
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Ejecutar pruebas
+        run: npm test
